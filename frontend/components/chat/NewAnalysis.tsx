@@ -1,10 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import Composer from "./Composer";
 import SuggestedPrompts from "./SuggestedPrompts";
-import { useConversations } from "@/components/providers/ConversationProvider";
+import { useStartAnalysis } from "@/components/providers/ConversationProvider";
 
 export default function NewAnalysis({
   heading = "What would you like to research?",
@@ -13,13 +11,7 @@ export default function NewAnalysis({
   heading?: string;
   description?: string;
 }) {
-  const router = useRouter();
-  const { startConversation } = useConversations();
-
-  function start(query: string) {
-    const id = startConversation(query);
-    router.push(`/chat/${id}`);
-  }
+  const start = useStartAnalysis();
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-4 py-12 sm:px-6">

@@ -8,7 +8,7 @@ import { Badge } from "@/components/analysis/primitives";
 import { PageContainer, PageHeader } from "@/components/common/Page";
 import { useConversations } from "@/components/providers/ConversationProvider";
 import { formatRelativeTime } from "@/lib/format";
-import { Conversation } from "@/types/conversation";
+import { ConversationSummary } from "@/types/conversation";
 
 const WORKFLOW_LABEL: Record<string, string> = {
   investment: "Analysis",
@@ -18,23 +18,21 @@ const WORKFLOW_LABEL: Record<string, string> = {
   news_finance: "News + Financials",
 };
 
-function summary(conversation: Conversation) {
-  const last = [...conversation.turns].reverse().find((t) => t.status === "success");
-  const workflow = last?.result?.workflow;
-  const companies = last?.result?.companies.map((c) => c.ticker ?? c.company_name) ?? [];
-  return { workflow: workflow ? WORKFLOW_LABEL[workflow] ?? workflow : null, companies };
+function summary(conversation: ConversationSummary) {
+  const workflow = conversation.last_workflow;
+  return { workflow: workflow ? WORKFLOW_LABEL[workflow] ?? workflow : null, companies: conversation.companies };
 }
 
-function Row({ conversation }: { conversation: Conversation }) {
+function Row({ conversation }: { conversation: ConversationSummary }) {
   const { rename, remove } = useConversations();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(conversation.title);
   const info = summary(conversation);
-  const pending = conversation.turns.some((t) => t.status === "pending");
+  const pending = conversation.active;
 
   function confirmDelete() {
-    if (window.confirm(`Delete "${conversation.title}"? This removes it from this browser and clears its server-side context.`)) {
-      remove(conversation.id);
+    if (window.confirm(`Delete "${conversation.title}"? This permanently deletes the conversation and its analyses.`)) {
+      void remove(conversation.id);
     }
   }
 
@@ -82,8 +80,8 @@ function Row({ conversation }: { conversation: Conversation }) {
           {info.companies.map((c) => (
             <span key={c} className="font-mono">{c}</span>
           ))}
-          <span>· {conversation.turns.length} {conversation.turns.length === 1 ? "query" : "queries"}</span>
-          <span>· {formatRelativeTime(conversation.updatedAt)}</span>
+          <span>· {conversation.turn_count} {conversation.turn_count === 1 ? "query" : "queries"}</span>
+          <span>· {formatRelativeTime(conversation.updated_at)}</span>
         </div>
       </div>
       {!editing && (
@@ -106,18 +104,19 @@ export default function HistoryPage() {
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
+    const sorted = conversations;
     if (!term) return sorted;
     return sorted.filter(
       (c) =>
         c.title.toLowerCase().includes(term) ||
-        c.turns.some((t) => t.query.toLowerCase().includes(term) || t.result?.companies.some((co) => `${co.company_name} ${co.ticker ?? ""}`.toLowerCase().includes(term)))
+        c.queries.some((q) => q.toLowerCase().includes(term)) ||
+        c.companies.some((co) => co.toLowerCase().includes(term))
     );
   }, [conversations, query]);
 
   return (
     <PageContainer>
-      <PageHeader title="Analysis History" description="Conversations are kept in this browser. The server keeps conversation context only while it is running." />
+      <PageHeader title="Analysis History" description="Your conversations, stored on the server and available on any device you sign in from." />
 
       <label className="relative mb-4 block">
         <span className="sr-only">Search conversations</span>

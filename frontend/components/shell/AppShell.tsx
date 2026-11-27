@@ -5,6 +5,7 @@ import { ReactNode, useState } from "react";
 import { Menu, Plus } from "lucide-react";
 
 import Logo from "./Logo";
+import NoticeToast from "./NoticeToast";
 import Sidebar from "./Sidebar";
 import { cn } from "@/lib/utils";
 
@@ -90,6 +91,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="relative min-h-0 flex-1 overflow-y-auto print:block print:h-auto print:overflow-visible">{children}</main>
+        <NoticeToast />
       </div>
     </div>
   );

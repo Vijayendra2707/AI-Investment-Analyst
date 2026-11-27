@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     RATE_LIMIT_CHAT: int = 30
     RATE_LIMIT_CHAT_WINDOW_SECONDS: int = 3600
 
+    # Background analysis jobs
+    JOB_WORKERS: int = 3
+    MAX_ACTIVE_JOBS_PER_USER: int = 2
+
     # Logging
     LOG_FILE: str = "investment_analyst.log"
     LOG_MAX_BYTES: int = 5_000_000

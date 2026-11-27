@@ -1,3 +1,4 @@
+from utils.retry import invoke_with_retry
 from tools.company_resolver import search_companies
 
 from utils.conversation_action_detector import detect_conversation_action
@@ -66,7 +67,8 @@ def choose_company(
     candidates: list[dict]
 ) -> dict:
 
-    response = resolver_chain.invoke(
+    response = invoke_with_retry(
+        resolver_chain,
 
         {
             "query": user_company,

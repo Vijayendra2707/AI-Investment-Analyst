@@ -15,6 +15,7 @@ from api.responses import error_response, success_response
 from api.routers.auth import get_current_user
 from tools.company_resolver import search_company_groups
 from tools.finance_tool import _get
+from tools.finance_tool import FMPUnavailable
 from tools.market_data import NotCovered, describe_error, yahoo_history, yahoo_snapshot
 from utils.logger import logger
 
@@ -39,8 +40,11 @@ NOT_COVERED = "No market data provider covers this ticker"
 
 
 def _not_covered(exc: Exception) -> bool:
+    """Expected provider gaps (plan doesn't cover the ticker, or quota cool-down): no warning needed."""
+    if isinstance(exc, FMPUnavailable):
+        return True
     response = getattr(exc, "response", None)
-    return response is not None and response.status_code in (401, 402, 403)
+    return response is not None and response.status_code in (401, 402, 403, 429)
 
 
 def _first(data) -> dict:
@@ -237,3 +241,20 @@ def history(
         "points": points,
         "source": "Financial Modeling Prep",
     })
+
+
+@router.get("/{ticker}/technicals")
+def technicals(ticker: str):
+    """Trend, momentum and volatility indicators from daily prices (cached 15 minutes)."""
+
+    if not TICKER_PATTERN.match(ticker):
+        return error_response("Invalid ticker", 400)
+
+    from tools.technical_analysis import InsufficientHistory, get_technicals
+
+    try:
+        return success_response(get_technicals(ticker))
+    except InsufficientHistory as exc:
+        return error_response(f"Not enough price history for technical analysis ({exc})", 422)
+    except NotCovered:
+        return error_response(NOT_COVERED, 404)

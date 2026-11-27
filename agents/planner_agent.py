@@ -1,3 +1,4 @@
+from utils.retry import invoke_with_retry
 from llms.llm import llm
 
 from prompts.planner_prompt import planner_prompt
@@ -30,7 +31,8 @@ def planner_agent(state):
     # Planner
     # ----------------------------------
 
-    response = planner_chain.invoke(
+    response = invoke_with_retry(
+        planner_chain,
 
         {
             "intent": state["workflow"].value,

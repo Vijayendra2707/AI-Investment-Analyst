@@ -1,3 +1,4 @@
+from utils.retry import invoke_with_retry
 from llms.llm import llm
 
 from prompts.intent_prompt import intent_prompt
@@ -16,7 +17,8 @@ def intent_agent(state):
 
     workflow = detect_workflow(query)
 
-    response = intent_chain.invoke(
+    response = invoke_with_retry(
+        intent_chain,
         {
             "query": query
         }

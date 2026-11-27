@@ -86,9 +86,9 @@ export default function InvestmentAnalysis({ view, result, query, savedSnapshot,
   const tabs: TabDef[] = [
     { id: "overview", label: "Overview", available: view.report.data !== null },
     { id: "financials", label: "Financials", available: view.finance.data !== null || snapshot.data !== null },
-    { id: "technical", label: "Technical", available: false },
+    { id: "technical", label: "Technical", available: ticker !== null },
     { id: "news", label: "News", available: view.news.data !== null, count: view.sources.length || undefined },
-    { id: "ml", label: "ML Insights", available: false },
+    { id: "ml", label: "ML Insights", available: ticker !== null },
     { id: "risk", label: "Risk", available: view.risks.data !== null },
     { id: "sources", label: "Sources", available: view.sources.length > 0, count: view.sources.length || undefined },
   ];
@@ -108,9 +108,9 @@ export default function InvestmentAnalysis({ view, result, query, savedSnapshot,
   const panels: Record<TabId, React.ReactNode> = {
     overview: <OverviewTab view={view} />,
     financials: <FinancialsTab view={view} snapshot={snapshot.data} snapshotLoading={snapshot.loading} />,
-    technical: <TechnicalTab />,
+    technical: <TechnicalTab ticker={ticker} currency={currency} />,
     news: <NewsTab view={view} />,
-    ml: <MlInsightsTab ticker={ticker} />,
+    ml: <MlInsightsTab ticker={ticker} usage={view.recommendation.data?.hybrid ?? null} />,
     risk: <RiskTab view={view} />,
     sources: <SourcesTab view={view} snapshot={snapshot.data} />,
   };

@@ -1,19 +1,23 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, FlaskConical, Loader2, Sparkles, Star } from "lucide-react";
 
 import { InfoTip, Note } from "@/components/analysis/primitives";
 import { PageContainer, PageHeader } from "@/components/common/Page";
-import { useConversations } from "@/components/providers/ConversationProvider";
+import { useStartAnalysis } from "@/components/providers/ConversationProvider";
 import { useWatchlist } from "@/components/providers/WatchlistProvider";
 import { DASH, formatCompact, formatDate, formatNumber, formatPrice, formatSignedPercent, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/services/auth";
+import { getMlRankings } from "@/services/ml";
 import { getScreener, ScreenerData, ScreenerRow } from "@/services/screener";
+import { HORIZON_LABELS, HorizonKey, MlRankings } from "@/types/ml";
+import { STATUS_META } from "@/components/analysis/tabs/MlInsightsTab";
 
-type SortKey = "ticker" | "market_cap" | "pe_ratio" | "return_1m" | "return_3m" | "return_1y" | "volatility_3m" | "from_52w_high";
+type SortKey = "ticker" | "market_cap" | "pe_ratio" | "return_1m" | "return_3m" | "return_1y" | "volatility_3m" | "from_52w_high" | "ml_percentile";
+
+type Row = ScreenerRow & { ml_percentile?: number | null };
 
 const COLUMNS: { key: SortKey; label: string; tip?: string; className?: string }[] = [
   { key: "market_cap", label: "Mkt cap", tip: "In local currency (USD or INR); compare within one market.", className: "hidden lg:table-cell" },
@@ -23,6 +27,7 @@ const COLUMNS: { key: SortKey; label: string; tip?: string; className?: string }
   { key: "return_1y", label: "1Y", className: "hidden sm:table-cell" },
   { key: "volatility_3m", label: "Vol 3M", tip: "Annualized standard deviation of daily returns over 63 sessions.", className: "hidden md:table-cell" },
   { key: "from_52w_high", label: "vs 52W high", tip: "Distance of the latest close below the 1-year high.", className: "hidden md:table-cell" },
+  { key: "ml_percentile", label: "ML rank", tip: "Experimental model's percentile within its market for the selected horizon (100 = highest). Not a probability or forecast; see the validation note above." },
 ];
 
 const select =
@@ -35,11 +40,12 @@ function parseNum(v: string): number | null {
 }
 
 export default function ScreenerPage() {
-  const router = useRouter();
-  const { startConversation } = useConversations();
+  const start = useStartAnalysis();
   const { has, add } = useWatchlist();
 
   const [data, setData] = useState<ScreenerData | null>(null);
+  const [ml, setMl] = useState<MlRankings | null>(null);
+  const [mlHorizon, setMlHorizon] = useState<HorizonKey>("3M");
   const [error, setError] = useState<string | null>(null);
   const [market, setMarket] = useState("all");
   const [sector, setSector] = useState("all");
@@ -56,6 +62,16 @@ export default function ScreenerPage() {
       .catch((err) => setError(getErrorMessage(err)));
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    getMlRankings(mlHorizon)
+      .then((r) => !cancelled && setMl(r))
+      .catch(() => !cancelled && setMl(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [mlHorizon]);
+
   const sectors = useMemo(
     () => [...new Set((data?.rows ?? []).map((r) => r.sector).filter(Boolean) as string[])].sort(),
     [data]
@@ -66,7 +82,9 @@ export default function ScreenerPage() {
     const minR = parseNum(minReturn3m);
     const pe = parseNum(maxPe);
     const vol = parseNum(maxVol);
-    const filtered = (data?.rows ?? []).filter((r) => {
+    const mlByTicker = new Map((ml?.rankings ?? []).map((p) => [p.ticker, p.percentile]));
+    const merged: Row[] = (data?.rows ?? []).map((r) => ({ ...r, ml_percentile: mlByTicker.get(r.ticker) ?? null }));
+    const filtered = merged.filter((r) => {
       if (market !== "all" && r.market !== market) return false;
       if (sector !== "all" && r.sector !== sector) return false;
       if (term && !`${r.ticker} ${r.name ?? ""} ${r.industry ?? ""}`.toLowerCase().includes(term)) return false;
@@ -85,15 +103,14 @@ export default function ScreenerPage() {
       if (bv == null) return -1;
       return (av - bv) * dir;
     });
-  }, [data, market, sector, search, minReturn3m, maxPe, maxVol, sort]);
+  }, [data, ml, market, sector, search, minReturn3m, maxPe, maxVol, sort]);
 
   function toggleSort(key: SortKey) {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "ticker" ? "asc" : "desc" }));
   }
 
   function analyze(row: ScreenerRow) {
-    const id = startConversation(`Analyze ${row.name || row.ticker} (${row.ticker})`);
-    router.push(`/chat/${id}`);
+    void start(`Analyze ${row.name || row.ticker} (${row.ticker})`);
   }
 
   async function watch(row: ScreenerRow) {
@@ -133,8 +150,37 @@ export default function ScreenerPage() {
       <div className="mb-4 flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3">
         <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          <span className="font-medium text-foreground">ML rankings aren&apos;t available yet.</span> The experimental 20-day
-          ranking model isn&apos;t served by the API, so this screener uses price and valuation metrics only.
+          {ml && ml.model.horizons[mlHorizon] ? (
+            <>
+              <span className="font-medium text-foreground">ML rank ({HORIZON_LABELS[mlHorizon]}) is experimental.</span>{" "}
+              Validation:{" "}
+              {Object.entries(ml.model.horizons[mlHorizon]!.status)
+                .map(([m, st]) => `${m} ${STATUS_META[st].label.toLowerCase()} (holdout IC ${ml.model.horizons[mlHorizon]!.evaluation[m]?.holdout_mean_ic?.toFixed(3) ?? "—"})`)
+                .join(", ")}
+              . Ranks compare stocks within their market; they are not forecasts. Scores as of {Object.values(ml.model.as_of).join(" / ")}.
+              <span className="ml-2 inline-flex rounded-md border border-border p-0.5 align-middle">
+                {(["1M", "3M", "6M", "12M"] as HorizonKey[]).map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setMlHorizon(h)}
+                    aria-pressed={mlHorizon === h}
+                    className={cn(
+                      "rounded px-1.5 py-0.5 text-[11px] font-medium",
+                      mlHorizon === h ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {h}
+                  </button>
+                ))}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="font-medium text-foreground">ML rankings unavailable.</span> Generate them with python -m
+              ML.src.predict.
+            </>
+          )}
         </p>
       </div>
 
@@ -213,6 +259,9 @@ export default function ScreenerPage() {
                       {r.volatility_3m != null ? `${r.volatility_3m.toFixed(1)}%` : DASH}
                     </td>
                     <td className="hidden px-2 py-2.5 text-right font-mono text-xs tabular-nums text-muted-foreground md:table-cell">{formatSignedPercent(r.from_52w_high, 1)}</td>
+                    <td className="px-2 py-2.5 text-right font-mono text-xs tabular-nums text-muted-foreground">
+                      {r.ml_percentile != null ? r.ml_percentile.toFixed(0) : DASH}
+                    </td>
                     <td className="px-2 py-2.5">
                       <div className="flex justify-end gap-0.5">
                         <button type="button" onClick={() => analyze(r)} aria-label={`Analyze ${r.ticker}`} title="Run analysis" className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary">

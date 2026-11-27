@@ -2,9 +2,20 @@ import axios from "axios";
 
 const TOKEN_KEY = "ia_token";
 
+// Set NEXT_PUBLIC_API_URL in frontend/.env.local for other environments.
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 const api = axios.create({
-  // Set NEXT_PUBLIC_API_URL in frontend/.env.local for other environments.
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },

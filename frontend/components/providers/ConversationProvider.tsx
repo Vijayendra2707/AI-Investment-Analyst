@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   createContext,
   ReactNode,
@@ -11,28 +12,39 @@ import {
   useState,
 } from "react";
 
-import { useAuth } from "./AuthProvider";
-import {
-  clearConversations,
-  loadConversations,
-  newId,
-  saveConversations,
-  titleFromQuery,
-} from "@/lib/conversation-storage";
 import { getErrorMessage } from "@/services/auth";
-import { resetConversation, sendMessage } from "@/services/chat";
-import { Conversation, Turn } from "@/types/conversation";
+import {
+  cancelJob,
+  createJob,
+  deleteConversation,
+  followJob,
+  getConversation,
+  listConversations,
+  renameConversation,
+  retryJob,
+} from "@/services/conversations";
+import { ConversationDetail, ConversationSummary, isActiveStatus, Turn } from "@/types/conversation";
+
+interface DetailState {
+  detail: ConversationDetail | null;
+  error: string | null;
+}
 
 interface ConversationContextValue {
-  conversations: Conversation[];
-  getConversation: (id: string) => Conversation | undefined;
-  /** Creates a conversation, sends the first query, returns the new id. */
-  startConversation: (query: string) => string;
-  ask: (conversationId: string, query: string) => void;
-  retry: (conversationId: string, turnId: string) => void;
-  rename: (conversationId: string, title: string) => void;
-  remove: (conversationId: string) => void;
-  clearAll: () => void;
+  conversations: ConversationSummary[];
+  conversationsLoaded: boolean;
+  /** Fetch a conversation's turns (once; later updates arrive via job streams). */
+  loadConversation: (id: string) => void;
+  conversationState: (id: string) => DetailState & { loading: boolean };
+  startConversation: (query: string) => Promise<string>;
+  ask: (conversationId: string, query: string) => Promise<void>;
+  retry: (turn: Turn) => Promise<void>;
+  cancel: (turn: Turn) => Promise<void>;
+  rename: (conversationId: string, title: string) => Promise<void>;
+  remove: (conversationId: string) => Promise<void>;
+  clearAll: () => Promise<void>;
+  notice: string | null;
+  dismissNotice: () => void;
 }
 
 const ConversationContext = createContext<ConversationContextValue | null>(null);
@@ -43,142 +55,232 @@ export function useConversations(): ConversationContextValue {
   return value;
 }
 
+/** Starts a new analysis and opens its conversation page; errors show as a notice. */
+export function useStartAnalysis() {
+  const router = useRouter();
+  const { startConversation } = useConversations();
+  return useCallback(
+    async (query: string) => {
+      try {
+        const id = await startConversation(query);
+        router.push(`/chat/${id}`);
+      } catch {
+        // startConversation already set the notice.
+      }
+    },
+    [router, startConversation]
+  );
+}
+
+/**
+ * Conversations live on the server (see /conversations and /jobs). Each turn
+ * is a background job; running jobs are followed over Server-Sent Events, so
+ * a reload or navigation just reconnects.
+ */
 export default function ConversationProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const [conversations, setConversations] = useState<Conversation[]>(() =>
-    loadConversations(user.id)
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [conversationsLoaded, setConversationsLoaded] = useState(false);
+  const [details, setDetails] = useState<Record<string, DetailState>>({});
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const followers = useRef(new Map<string, AbortController>());
+  const requested = useRef(new Set<string>());
+
+  const refreshList = useCallback(() => {
+    listConversations()
+      .then((list) => {
+        setConversations(list);
+        setConversationsLoaded(true);
+      })
+      .catch(() => setConversationsLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    refreshList();
+    const map = followers.current;
+    return () => {
+      map.forEach((controller) => controller.abort());
+      map.clear();
+    };
+  }, [refreshList]);
+
+  const upsertTurn = useCallback((job: Turn) => {
+    setDetails((prev) => {
+      const current = prev[job.conversation_id]?.detail;
+      if (!current) return prev;
+      const exists = current.turns.some((t) => t.id === job.id);
+      const turns = exists
+        ? current.turns.map((t) => (t.id === job.id ? { ...t, ...job, result: job.result ?? t.result } : t))
+        : [...current.turns, job];
+      return { ...prev, [job.conversation_id]: { detail: { ...current, turns, updated_at: job.updated_at }, error: null } };
+    });
+  }, []);
+
+  const follow = useCallback(
+    (job: Turn) => {
+      if (!isActiveStatus(job.status) || followers.current.has(job.id)) return;
+      const controller = new AbortController();
+      followers.current.set(job.id, controller);
+      followJob(job.id, upsertTurn, controller.signal)
+        .catch(() => undefined)
+        .finally(() => {
+          followers.current.delete(job.id);
+          if (!controller.signal.aborted) refreshList();
+        });
+    },
+    [refreshList, upsertTurn]
   );
 
-  // Latest state for callbacks that run after awaits.
-  const stateRef = useRef(conversations);
-  useEffect(() => {
-    stateRef.current = conversations;
-    saveConversations(user.id, conversations);
-  }, [conversations, user.id]);
+  const loadDetail = useCallback(
+    (id: string) => {
+      getConversation(id)
+        .then((detail) => {
+          setDetails((prev) => ({ ...prev, [id]: { detail, error: null } }));
+          detail.turns.forEach(follow);
+        })
+        .catch((err) => setDetails((prev) => ({ ...prev, [id]: { detail: null, error: getErrorMessage(err) } })));
+    },
+    [follow]
+  );
 
-  const updateTurn = useCallback(
-    (conversationId: string, turnId: string, patch: Partial<Turn>) => {
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id !== conversationId
-            ? c
-            : {
-                ...c,
-                updatedAt: Date.now(),
-                turns: c.turns.map((t) => (t.id === turnId ? { ...t, ...patch } : t)),
-              }
-        )
-      );
+  const conversationState = useCallback(
+    (id: string) => {
+      const state = details[id];
+      return { detail: state?.detail ?? null, error: state?.error ?? null, loading: !state };
+    },
+    [details]
+  );
+
+  const loadConversation = useCallback(
+    (id: string) => {
+      if (requested.current.has(id)) return;
+      requested.current.add(id);
+      loadDetail(id);
+    },
+    [loadDetail]
+  );
+
+  const startConversation = useCallback(
+    async (query: string) => {
+      try {
+        const job = await createJob(query);
+        requested.current.add(job.conversation_id);
+        setDetails((prev) => ({
+          ...prev,
+          [job.conversation_id]: {
+            detail: { id: job.conversation_id, title: query, created_at: job.created_at, updated_at: job.updated_at, turns: [job] },
+            error: null,
+          },
+        }));
+        follow(job);
+        refreshList();
+        return job.conversation_id;
+      } catch (err) {
+        setNotice(getErrorMessage(err));
+        throw err;
+      }
+    },
+    [follow, refreshList]
+  );
+
+  const ask = useCallback(
+    async (conversationId: string, query: string) => {
+      try {
+        const job = await createJob(query, conversationId);
+        upsertTurn(job);
+        follow(job);
+        refreshList();
+      } catch (err) {
+        setNotice(getErrorMessage(err));
+      }
+    },
+    [follow, refreshList, upsertTurn]
+  );
+
+  const retry = useCallback(
+    async (turn: Turn) => {
+      try {
+        const job = await retryJob(turn.id);
+        upsertTurn({ ...job, result: null });
+        follow(job);
+      } catch (err) {
+        setNotice(getErrorMessage(err));
+      }
+    },
+    [follow, upsertTurn]
+  );
+
+  const cancel = useCallback(
+    async (turn: Turn) => {
+      try {
+        const job = await cancelJob(turn.id);
+        followers.current.get(turn.id)?.abort();
+        followers.current.delete(turn.id);
+        upsertTurn(job);
+        refreshList();
+      } catch (err) {
+        setNotice(getErrorMessage(err));
+      }
+    },
+    [refreshList, upsertTurn]
+  );
+
+  const rename = useCallback(
+    async (conversationId: string, title: string) => {
+      const clean = title.trim();
+      if (!clean) return;
+      try {
+        await renameConversation(conversationId, clean.slice(0, 120));
+        setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, title: clean } : c)));
+        setDetails((prev) => {
+          const d = prev[conversationId]?.detail;
+          return d ? { ...prev, [conversationId]: { detail: { ...d, title: clean }, error: null } } : prev;
+        });
+      } catch (err) {
+        setNotice(getErrorMessage(err));
+      }
     },
     []
   );
 
-  const run = useCallback(
-    async (conversationId: string, threadId: string, turnId: string, query: string) => {
-      try {
-        const result = await sendMessage({ thread_id: threadId, query });
-        updateTurn(conversationId, turnId, { status: "success", result, finishedAt: Date.now() });
-      } catch (error) {
-        updateTurn(conversationId, turnId, {
-          status: "error",
-          error: getErrorMessage(error),
-          finishedAt: Date.now(),
-        });
-      }
-    },
-    [updateTurn]
-  );
-
-  const startConversation = useCallback(
-    (query: string) => {
-      const id = newId();
-      const threadId = `${user.id}:${id}`;
-      const turn: Turn = { id: newId(), query, status: "pending", startedAt: Date.now() };
-      const conversation: Conversation = {
-        id,
-        threadId,
-        title: titleFromQuery(query),
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        turns: [turn],
-      };
-      setConversations((prev) => [conversation, ...prev]);
-      void run(id, threadId, turn.id, query);
-      return id;
-    },
-    [run, user.id]
-  );
-
-  const ask = useCallback(
-    (conversationId: string, query: string) => {
-      const conversation = stateRef.current.find((c) => c.id === conversationId);
-      if (!conversation) return;
-      const turn: Turn = { id: newId(), query, status: "pending", startedAt: Date.now() };
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === conversationId ? { ...c, updatedAt: Date.now(), turns: [...c.turns, turn] } : c
-        )
-      );
-      void run(conversationId, conversation.threadId, turn.id, query);
-    },
-    [run]
-  );
-
-  const retry = useCallback(
-    (conversationId: string, turnId: string) => {
-      const conversation = stateRef.current.find((c) => c.id === conversationId);
-      const turn = conversation?.turns.find((t) => t.id === turnId);
-      if (!conversation || !turn) return;
-      updateTurn(conversationId, turnId, {
-        status: "pending",
-        error: undefined,
-        result: undefined,
-        startedAt: Date.now(),
-        finishedAt: undefined,
+  const remove = useCallback(async (conversationId: string) => {
+    try {
+      await deleteConversation(conversationId);
+      setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+      setDetails((prev) => {
+        const next = { ...prev };
+        delete next[conversationId];
+        return next;
       });
-      void run(conversationId, conversation.threadId, turnId, turn.query);
-    },
-    [run, updateTurn]
-  );
-
-  const rename = useCallback((conversationId: string, title: string) => {
-    const clean = title.trim();
-    if (!clean) return;
-    setConversations((prev) =>
-      prev.map((c) => (c.id === conversationId ? { ...c, title: clean.slice(0, 80) } : c))
-    );
+    } catch (err) {
+      setNotice(getErrorMessage(err));
+    }
   }, []);
 
-  const remove = useCallback((conversationId: string) => {
-    const conversation = stateRef.current.find((c) => c.id === conversationId);
-    setConversations((prev) => prev.filter((c) => c.id !== conversationId));
-    // Clear server-side conversation memory too; ignore failures.
-    if (conversation) resetConversation(conversation.threadId).catch(() => {});
-  }, []);
-
-  const clearAll = useCallback(() => {
-    stateRef.current.forEach((c) => resetConversation(c.threadId).catch(() => {}));
-    clearConversations(user.id);
-    setConversations([]);
-  }, [user.id]);
-
-  const getConversation = useCallback(
-    (id: string) => conversations.find((c) => c.id === id),
-    [conversations]
-  );
+  const clearAll = useCallback(async () => {
+    const ids = conversations.map((c) => c.id);
+    for (const id of ids) {
+      await remove(id);
+    }
+  }, [conversations, remove]);
 
   const value = useMemo(
     () => ({
       conversations,
-      getConversation,
+      conversationsLoaded,
+      loadConversation,
+      conversationState,
       startConversation,
       ask,
       retry,
+      cancel,
       rename,
       remove,
       clearAll,
+      notice,
+      dismissNotice: () => setNotice(null),
     }),
-    [conversations, getConversation, startConversation, ask, retry, rename, remove, clearAll]
+    [conversations, conversationsLoaded, loadConversation, conversationState, startConversation, ask, retry, cancel, rename, remove, clearAll, notice]
   );
 
   return <ConversationContext.Provider value={value}>{children}</ConversationContext.Provider>;

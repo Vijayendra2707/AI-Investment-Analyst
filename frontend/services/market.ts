@@ -4,6 +4,7 @@ import {
   MarketSnapshot,
   PriceHistory,
   PriceRange,
+  Technicals,
 } from "@/types/analysis";
 
 // In-memory caches so re-renders and tab switches don't refetch.
@@ -60,6 +61,20 @@ export function searchCompanies(query: string): Promise<CompanyMatch[]> {
       .then((r) => r.data.data);
     request.catch(() => searchCache.delete(key));
     searchCache.set(key, request);
+  }
+  return request;
+}
+
+const technicalsCache = new Map<string, Promise<Technicals>>();
+
+/** Trend, momentum and volatility indicators (computed server-side from daily prices). */
+export function getTechnicals(ticker: string): Promise<Technicals> {
+  const key = ticker.toUpperCase();
+  let request = technicalsCache.get(key);
+  if (!request) {
+    request = api.get<ApiEnvelope<Technicals>>(`/market/${encodeURIComponent(key)}/technicals`).then((r) => r.data.data);
+    request.catch(() => technicalsCache.delete(key));
+    technicalsCache.set(key, request);
   }
   return request;
 }

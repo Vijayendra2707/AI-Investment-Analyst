@@ -25,6 +25,12 @@ Financial Analysis
 {finance}
 
 ------------------------------------
+Technical Analysis (price trend, momentum, volatility)
+------------------------------------
+
+{technical}
+
+------------------------------------
 Instructions
 ------------------------------------
 

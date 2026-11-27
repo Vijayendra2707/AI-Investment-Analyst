@@ -4,6 +4,15 @@ import requests
 import yfinance as yf
 
 from config.settings import settings
+from tools.finance_tool import _get as _fmp_get
+
+
+def describe_error(exc):
+    from tools.market_data import describe_error as _describe
+    return _describe(exc)
+
+
+from utils.cache import cache
 from utils.logger import logger
 
 from tools.resolver_utils import is_valid_company, score_candidate
@@ -14,33 +23,21 @@ BASE_URL = "https://financialmodelingprep.com/stable"
 
 def search_by_symbol(query: str):
 
-    response = requests.get(
-        f"{BASE_URL}/search-symbol",
-        params={"query": query, "apikey": API_KEY},
-        timeout=10,
-    )
-
-    if response.status_code != 200:
-        # 429 = daily FMP quota used up; callers fall back to Yahoo search.
-        logger.warning("FMP search-symbol failed | Status=%s | Query=%s", response.status_code, query)
+    # Cached, and skipped while FMP is in quota cool-down; callers fall back to Yahoo.
+    try:
+        return _fmp_get("search-symbol", {"query": query})
+    except Exception as exc:
+        logger.warning("FMP search-symbol failed | Query=%s | %s", query, describe_error(exc))
         return []
-
-    return response.json()
 
 def search_by_name(query: str):
 
-    response = requests.get(
-        f"{BASE_URL}/search-name",
-        params={"query": query, "apikey": API_KEY},
-        timeout=10,
-    )
-
-    if response.status_code != 200:
-        # 429 = daily FMP quota used up; callers fall back to Yahoo search.
-        logger.warning("FMP search-name failed | Status=%s | Query=%s", response.status_code, query)
+    # Cached, and skipped while FMP is in quota cool-down; callers fall back to Yahoo.
+    try:
+        return _fmp_get("search-name", {"query": query})
+    except Exception as exc:
+        logger.warning("FMP search-name failed | Query=%s | %s", query, describe_error(exc))
         return []
-
-    return response.json()
 
 def normalize_company(company):
 
@@ -187,8 +184,11 @@ def _currency_for(symbol: str, exchange: str) -> str | None:
 def yahoo_search(query: str, limit: int = 10) -> list[dict]:
     """Equity matches from Yahoo Finance, in FMP's result shape. Relevance-ranked by Yahoo."""
 
+    def load():
+        return yf.Search(query, max_results=limit, news_count=0).quotes or []
+
     try:
-        quotes = yf.Search(query, max_results=limit, news_count=0).quotes or []
+        quotes = cache.cached(f"yahoo-search:{limit}:{query.strip().lower()}", load, ttl=24 * 60 * 60, stale_ttl=7 * 24 * 60 * 60)
     except Exception as exc:
         logger.warning("Yahoo search failed | Query=%s | %s", query, exc)
         return []

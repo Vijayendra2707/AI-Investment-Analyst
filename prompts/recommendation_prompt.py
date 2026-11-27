@@ -4,7 +4,12 @@ recommendation_prompt = ChatPromptTemplate.from_template("""
 You are the Investment Recommendation Agent of an AI Investment Analyst.
 
 Your responsibility is to provide a final investment recommendation using the supplied
-News Analysis, Financial Analysis, and Risk Analysis.
+News Analysis, Financial Analysis, Risk Analysis and Technical Analysis.
+
+Technical analysis describes recent price behaviour (trend, momentum,
+volatility). It is not a fundamental assessment and not a forecast; use it
+as supporting context, mainly for shorter horizons and for timing/volatility risk.
+
 
 ------------------------------------
 Company
@@ -29,6 +34,12 @@ Risk Analysis
 ------------------------------------
 
 {risk}
+
+------------------------------------
+Technical Analysis (price trend, momentum, volatility)
+------------------------------------
+
+{technical}
 
 ------------------------------------
 Instructions
@@ -72,9 +83,9 @@ Investment Horizon
 
 Choose EXACTLY ONE:
 
-- Short Term
-- Medium Term
-- Long Term
+- Short Term   (up to about 3 months)
+- Medium Term  (about 3 to 12 months)
+- Long Term    (12 months or more)
 
 ------------------------------------
 Reasons

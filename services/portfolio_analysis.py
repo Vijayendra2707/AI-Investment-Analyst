@@ -123,7 +123,7 @@ def build_metrics(holdings: list[dict], totals: list[dict]) -> dict:
     }
 
 
-def analyze_portfolio(user_id: str, query: str) -> dict:
+def analyze_portfolio(user_id: str, query: str, on_task=None) -> dict:
     """Response payload for workflow 'portfolio'."""
 
     # Imported here to reuse the valuation logic without a circular import.
@@ -137,15 +137,20 @@ def analyze_portfolio(user_id: str, query: str) -> dict:
             "message": "Your portfolio is empty. Add stocks on the My Portfolio page, then ask again.",
         }
 
+    report = on_task or (lambda *args: None)
+
+    report("PortfolioMetrics", "start", None)
     with ThreadPoolExecutor(max_workers=min(8, len(holdings))) as pool:
         valued = list(pool.map(_value, holdings))
 
     metrics = build_metrics(valued, _totals(valued))
+    report("PortfolioMetrics", "end", None)
 
     analysis = None
     analysis_error = None
 
     if metrics["groups"]:
+        report("PortfolioAgent", "start", None)
         try:
             output = invoke_with_retry(
                 portfolio_chain,
@@ -155,6 +160,7 @@ def analyze_portfolio(user_id: str, query: str) -> dict:
         except Exception:
             logger.exception("Portfolio analysis LLM call failed")
             analysis_error = "Portfolio analysis failed because of an LLM provider error. Retry in a minute."
+        report("PortfolioAgent", "end", analysis_error)
     else:
         analysis_error = "No holding has a current price, so the portfolio can't be analyzed."
 

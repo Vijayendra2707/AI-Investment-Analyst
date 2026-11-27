@@ -12,6 +12,8 @@ def aggregator_agent(state: InvestmentState):
         context[key] = {
             "news": state["news"][key],
             "finance": state["finance"][key],
+            # Only the investment workflow runs the TechnicalAgent.
+            "technical": state.get("technicals", {}).get(key),
         }
 
     return {

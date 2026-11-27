@@ -71,11 +71,52 @@ export interface RiskOutput {
 export interface RecommendationOutput {
   company_name: string;
   recommendation: string;
+  /** Uncalibrated LLM self-rating; intentionally not displayed. */
   confidence: number;
   investment_horizon: string;
   reasons: string[];
   concerns: string[];
   summary: string;
+  hybrid?: HybridRecommendation;
+}
+
+// Mirrors services/hybrid_recommendation.py
+
+export type Agreement = "Aligned" | "Conflicting" | "Mixed" | "Unavailable";
+export type MlOutlook = "favorable" | "neutral" | "unfavorable" | "mixed" | "unavailable";
+
+export interface MlEvidence {
+  horizon: "1M" | "3M" | "6M" | "12M";
+  percentile: number;
+  rank: number;
+  universe_size: number;
+  status: "validated" | "promising" | "weak_evidence" | "no_edge";
+  status_label: string;
+  emphasis: "primary" | "secondary" | null;
+  selected_model: string | null;
+  holdout_ic: number | null;
+  holdout_ic_95ci: [number, number] | null;
+  walk_forward_ics: (number | null)[];
+  holdout_independent_periods: number | null;
+  signal?: "favorable" | "neutral" | "unfavorable";
+  reason?: string;
+}
+
+export interface HybridRecommendation {
+  outlook: string;
+  investment_horizon: string;
+  fundamental_outlook: { recommendation: string; summary: string | null; reasons: string[] };
+  ml_outlook: { outlook: MlOutlook; summary: string; available: boolean; as_of: string | null; stale: boolean; market: string | null };
+  agreement: Agreement;
+  thesis: string | null;
+  reasoning: string;
+  disagreement_explanation: string;
+  key_risks: string[];
+  ml_evidence_used: MlEvidence[];
+  ml_evidence_excluded: MlEvidence[];
+  model_limitations: string[];
+  technical_analysis: string;
+  synthesis: "complete" | "skipped" | "failed" | "pending";
 }
 
 export interface ComparisonOutput {
@@ -178,4 +219,73 @@ export interface PriceHistory {
   range: PriceRange;
   points: PricePoint[];
   source: string;
+}
+
+// Mirrors tools/technical_analysis.py
+
+export interface TechnicalIndicators {
+  price: number | null;
+  sma_20: number | null;
+  sma_50: number | null;
+  sma_200: number | null;
+  price_vs_sma_50: number | null;
+  price_vs_sma_200: number | null;
+  sma_50_vs_200: number | null;
+  rsi_14: number | null;
+  macd: number | null;
+  macd_signal: number | null;
+  macd_histogram: number | null;
+  macd_recent_crossover: "bullish" | "bearish" | null;
+  bollinger_upper: number | null;
+  bollinger_lower: number | null;
+  bollinger_percent_b: number | null;
+  atr_14: number | null;
+  atr_percent: number | null;
+  volatility_20d: number | null;
+  volatility_typical_1y: number | null;
+  return_1m: number | null;
+  return_3m: number | null;
+  return_6m: number | null;
+  high_52w: number | null;
+  low_52w: number | null;
+  from_52w_high: number | null;
+  from_52w_low: number | null;
+  support_20d: number | null;
+  resistance_20d: number | null;
+  support_60d: number | null;
+  resistance_60d: number | null;
+  volume_ratio_20_50: number | null;
+}
+
+export interface TechnicalSignal {
+  indicator: string;
+  observation: string;
+  tone: "positive" | "negative" | "warning" | "neutral";
+}
+
+export interface TechnicalPoint {
+  date: string;
+  close: number | null;
+  sma_50: number | null;
+  sma_200: number | null;
+  rsi_14: number | null;
+  macd: number | null;
+  macd_signal: number | null;
+  macd_histogram: number | null;
+  bollinger_upper: number | null;
+  bollinger_lower: number | null;
+}
+
+export interface Technicals {
+  ticker: string;
+  source: string;
+  as_of: string;
+  sessions: number;
+  trend: "Uptrend" | "Downtrend" | "Sideways / mixed" | "Insufficient history";
+  momentum: "Overbought" | "Oversold" | "Neutral" | "Unknown";
+  volatility: "Elevated" | "Low" | "Normal" | "Unknown";
+  indicators: TechnicalIndicators;
+  signals: TechnicalSignal[];
+  summary: string;
+  series: TechnicalPoint[];
 }

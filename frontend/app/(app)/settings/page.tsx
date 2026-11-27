@@ -62,7 +62,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Section title="Data" description="Analysis history is stored in this browser only.">
+      <Section title="Data" description="Conversations and analysis results are stored on the server with your account.">
         <p className="mb-3 text-sm text-muted-foreground">
           {conversations.length} saved {conversations.length === 1 ? "conversation" : "conversations"}.
         </p>
@@ -70,7 +70,7 @@ export default function SettingsPage() {
           type="button"
           disabled={conversations.length === 0}
           onClick={() => {
-            if (window.confirm("Delete all conversation history from this browser? This can't be undone.")) clearAll();
+            if (window.confirm("Delete all conversations and their analyses? This can't be undone.")) void clearAll();
           }}
           className="h-9 rounded-lg border border-negative/40 px-3 text-sm font-medium text-negative outline-none hover:bg-negative/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         >

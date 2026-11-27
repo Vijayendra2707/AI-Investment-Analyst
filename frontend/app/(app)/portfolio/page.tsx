@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, Pencil, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 
@@ -8,7 +7,7 @@ import { Note, Panel, Skeleton } from "@/components/analysis/primitives";
 import { PageContainer, PageHeader } from "@/components/common/Page";
 import AddHoldingForm from "@/components/portfolio/AddHoldingForm";
 import AllocationChart from "@/components/portfolio/AllocationChart";
-import { useConversations } from "@/components/providers/ConversationProvider";
+import { useStartAnalysis } from "@/components/providers/ConversationProvider";
 import { formatCompact, formatNumber, formatPrice, formatSigned, formatSignedPercent, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/services/auth";
@@ -41,8 +40,7 @@ function SummaryCards({ total }: { total: CurrencyTotal }) {
 }
 
 function HoldingRow({ holding, onChanged }: { holding: Holding; onChanged: () => void }) {
-  const router = useRouter();
-  const { startConversation } = useConversations();
+  const start = useStartAnalysis();
   const [editing, setEditing] = useState(false);
   const [quantity, setQuantity] = useState(String(holding.quantity));
   const [cost, setCost] = useState(String(holding.average_cost));
@@ -145,10 +143,7 @@ function HoldingRow({ holding, onChanged }: { holding: Holding; onChanged: () =>
                 type="button"
                 aria-label={`Analyze ${holding.ticker}`}
                 title="Run analysis"
-                onClick={() => {
-                  const id = startConversation(`Analyze ${holding.company_name || holding.ticker} (${holding.ticker})`);
-                  router.push(`/chat/${id}`);
-                }}
+                onClick={() => void start(`Analyze ${holding.company_name || holding.ticker} (${holding.ticker})`)}
                 className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-primary"
               >
                 <Sparkles className="h-4 w-4" />
@@ -176,8 +171,7 @@ function HoldingRow({ holding, onChanged }: { holding: Holding; onChanged: () =>
 }
 
 export default function PortfolioPage() {
-  const router = useRouter();
-  const { startConversation } = useConversations();
+  const start = useStartAnalysis();
   const [data, setData] = useState<PortfolioData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -213,7 +207,7 @@ export default function PortfolioPage() {
           <button
             type="button"
             disabled={!data || data.holdings.length === 0}
-            onClick={() => router.push(`/chat/${startConversation("Analyze my portfolio")}`)}
+            onClick={() => void start("Analyze my portfolio")}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
           >
             <Sparkles className="h-3.5 w-3.5" />

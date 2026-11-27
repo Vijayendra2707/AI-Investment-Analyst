@@ -1,11 +1,10 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { GitCompareArrows } from "lucide-react";
 
 import { PageContainer, PageHeader } from "@/components/common/Page";
-import { useConversations } from "@/components/providers/ConversationProvider";
+import { useStartAnalysis } from "@/components/providers/ConversationProvider";
 
 const PAIRS: [string, string][] = [
   ["NVIDIA", "AMD"],
@@ -14,14 +13,12 @@ const PAIRS: [string, string][] = [
 ];
 
 export default function ComparePage() {
-  const router = useRouter();
-  const { startConversation } = useConversations();
+  const start = useStartAnalysis();
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
 
   function launch(a: string, b: string) {
-    const id = startConversation(`Compare ${a.trim()} and ${b.trim()}`);
-    router.push(`/chat/${id}`);
+    void start(`Compare ${a.trim()} and ${b.trim()}`);
   }
 
   function onSubmit(event: FormEvent) {

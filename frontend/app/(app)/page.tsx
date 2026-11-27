@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, FileText, GitCompareArrows, History, MessageSquare, Star } from "lucide-react";
 
 import Composer from "@/components/chat/Composer";
 import SuggestedPrompts from "@/components/chat/SuggestedPrompts";
 import { PageContainer } from "@/components/common/Page";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { useConversations } from "@/components/providers/ConversationProvider";
+import { useConversations, useStartAnalysis } from "@/components/providers/ConversationProvider";
 import { formatRelativeTime } from "@/lib/format";
 
 const SHORTCUTS = [
@@ -26,17 +25,12 @@ function greeting() {
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
   const { user } = useAuth();
-  const { conversations, startConversation } = useConversations();
+  const { conversations } = useConversations();
+  const start = useStartAnalysis();
 
-  const recent = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+  const recent = conversations.slice(0, 5);
   const firstName = user.name.split(" ")[0];
-
-  function start(query: string) {
-    const id = startConversation(query);
-    router.push(`/chat/${id}`);
-  }
 
   return (
     <PageContainer>
@@ -71,7 +65,7 @@ export default function DashboardPage() {
           ) : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {recent.map((c) => {
-                const pending = c.turns.some((t) => t.status === "pending");
+                const pending = c.active;
                 return (
                   <li key={c.id}>
                     <Link
@@ -81,7 +75,7 @@ export default function DashboardPage() {
                       <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1 truncate text-sm text-foreground">{c.title}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {pending ? "Running…" : formatRelativeTime(c.updatedAt)}
+                        {pending ? "Running…" : formatRelativeTime(c.updated_at)}
                       </span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                     </Link>

@@ -20,3 +20,11 @@ groq==0.37.1
 requests==2.34.2
 yfinance==1.7.0
 pandas==3.1.0
+
+# ML pipeline (ML/src) and tests
+numpy==2.5.4
+scipy==1.18.1
+scikit-learn==1.9.1
+xgboost==3.4.1
+# Per-stock explanations in ML/src/predict.py (optional at runtime: falls back to gain importance)
+shap==0.54.1

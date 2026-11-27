@@ -1,0 +1,650 @@
+{
+  "retrieved_at": "2026-11-27T09:31:39+00:00",
+  "provider": "yfinance",
+  "start": "2010-01-01",
+  "files": {
+    "AAPL": {
+      "path": "ML\\data\\raw\\AAPL.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "MSFT": {
+      "path": "ML\\data\\raw\\MSFT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "NVDA": {
+      "path": "ML\\data\\raw\\NVDA.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "AMZN": {
+      "path": "ML\\data\\raw\\AMZN.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "GOOGL": {
+      "path": "ML\\data\\raw\\GOOGL.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "META": {
+      "path": "ML\\data\\raw\\META.csv.gz",
+      "rows": 3652,
+      "first_date": "2012-05-18",
+      "last_date": "2026-11-25"
+    },
+    "BRK-B": {
+      "path": "ML\\data\\raw\\BRK-B.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "JPM": {
+      "path": "ML\\data\\raw\\JPM.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "V": {
+      "path": "ML\\data\\raw\\V.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "MA": {
+      "path": "ML\\data\\raw\\MA.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "UNH": {
+      "path": "ML\\data\\raw\\UNH.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "XOM": {
+      "path": "ML\\data\\raw\\XOM.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "JNJ": {
+      "path": "ML\\data\\raw\\JNJ.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "WMT": {
+      "path": "ML\\data\\raw\\WMT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "PG": {
+      "path": "ML\\data\\raw\\PG.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "COST": {
+      "path": "ML\\data\\raw\\COST.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "HD": {
+      "path": "ML\\data\\raw\\HD.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "ABBV": {
+      "path": "ML\\data\\raw\\ABBV.csv.gz",
+      "rows": 3497,
+      "first_date": "2013-01-02",
+      "last_date": "2026-11-25"
+    },
+    "KO": {
+      "path": "ML\\data\\raw\\KO.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "MRK": {
+      "path": "ML\\data\\raw\\MRK.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "CVX": {
+      "path": "ML\\data\\raw\\CVX.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "BAC": {
+      "path": "ML\\data\\raw\\BAC.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "PEP": {
+      "path": "ML\\data\\raw\\PEP.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "CRM": {
+      "path": "ML\\data\\raw\\CRM.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "ORCL": {
+      "path": "ML\\data\\raw\\ORCL.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "AMD": {
+      "path": "ML\\data\\raw\\AMD.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "CSCO": {
+      "path": "ML\\data\\raw\\CSCO.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "ACN": {
+      "path": "ML\\data\\raw\\ACN.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "MCD": {
+      "path": "ML\\data\\raw\\MCD.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "WFC": {
+      "path": "ML\\data\\raw\\WFC.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "CAT": {
+      "path": "ML\\data\\raw\\CAT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "GE": {
+      "path": "ML\\data\\raw\\GE.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "IBM": {
+      "path": "ML\\data\\raw\\IBM.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "QCOM": {
+      "path": "ML\\data\\raw\\QCOM.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "TXN": {
+      "path": "ML\\data\\raw\\TXN.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "LIN": {
+      "path": "ML\\data\\raw\\LIN.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "DHR": {
+      "path": "ML\\data\\raw\\DHR.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "AMGN": {
+      "path": "ML\\data\\raw\\AMGN.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "PM": {
+      "path": "ML\\data\\raw\\PM.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "TMO": {
+      "path": "ML\\data\\raw\\TMO.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "ABT": {
+      "path": "ML\\data\\raw\\ABT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "DIS": {
+      "path": "ML\\data\\raw\\DIS.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "NFLX": {
+      "path": "ML\\data\\raw\\NFLX.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "INTU": {
+      "path": "ML\\data\\raw\\INTU.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "NOW": {
+      "path": "ML\\data\\raw\\NOW.csv.gz",
+      "rows": 3623,
+      "first_date": "2012-06-29",
+      "last_date": "2026-11-25"
+    },
+    "ADI": {
+      "path": "ML\\data\\raw\\ADI.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "AMAT": {
+      "path": "ML\\data\\raw\\AMAT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "LRCX": {
+      "path": "ML\\data\\raw\\LRCX.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "MU": {
+      "path": "ML\\data\\raw\\MU.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "ISRG": {
+      "path": "ML\\data\\raw\\ISRG.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "GS": {
+      "path": "ML\\data\\raw\\GS.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "RTX": {
+      "path": "ML\\data\\raw\\RTX.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "HON": {
+      "path": "ML\\data\\raw\\HON.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "UPS": {
+      "path": "ML\\data\\raw\\UPS.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "NKE": {
+      "path": "ML\\data\\raw\\NKE.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "LOW": {
+      "path": "ML\\data\\raw\\LOW.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "SPGI": {
+      "path": "ML\\data\\raw\\SPGI.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "BLK": {
+      "path": "ML\\data\\raw\\BLK.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "C": {
+      "path": "ML\\data\\raw\\C.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "PLTR": {
+      "path": "ML\\data\\raw\\PLTR.csv.gz",
+      "rows": 1547,
+      "first_date": "2020-09-30",
+      "last_date": "2026-11-25"
+    },
+    "TSLA": {
+      "path": "ML\\data\\raw\\TSLA.csv.gz",
+      "rows": 4129,
+      "first_date": "2010-06-29",
+      "last_date": "2026-11-25"
+    },
+    "FDX": {
+      "path": "ML\\data\\raw\\FDX.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "DE": {
+      "path": "ML\\data\\raw\\DE.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "COP": {
+      "path": "ML\\data\\raw\\COP.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "PFE": {
+      "path": "ML\\data\\raw\\PFE.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "MDT": {
+      "path": "ML\\data\\raw\\MDT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "CVS": {
+      "path": "ML\\data\\raw\\CVS.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "TGT": {
+      "path": "ML\\data\\raw\\TGT.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "SBUX": {
+      "path": "ML\\data\\raw\\SBUX.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "BA": {
+      "path": "ML\\data\\raw\\BA.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "RELIANCE.NS": {
+      "path": "ML\\data\\raw\\RELIANCE.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "TCS.NS": {
+      "path": "ML\\data\\raw\\TCS.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "HDFCBANK.NS": {
+      "path": "ML\\data\\raw\\HDFCBANK.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "ICICIBANK.NS": {
+      "path": "ML\\data\\raw\\ICICIBANK.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "INFY.NS": {
+      "path": "ML\\data\\raw\\INFY.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "BHARTIARTL.NS": {
+      "path": "ML\\data\\raw\\BHARTIARTL.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "SBIN.NS": {
+      "path": "ML\\data\\raw\\SBIN.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "ITC.NS": {
+      "path": "ML\\data\\raw\\ITC.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "LT.NS": {
+      "path": "ML\\data\\raw\\LT.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "BAJFINANCE.NS": {
+      "path": "ML\\data\\raw\\BAJFINANCE.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "KOTAKBANK.NS": {
+      "path": "ML\\data\\raw\\KOTAKBANK.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "AXISBANK.NS": {
+      "path": "ML\\data\\raw\\AXISBANK.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "HCLTECH.NS": {
+      "path": "ML\\data\\raw\\HCLTECH.NS.csv.gz",
+      "rows": 4173,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "SUNPHARMA.NS": {
+      "path": "ML\\data\\raw\\SUNPHARMA.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "MARUTI.NS": {
+      "path": "ML\\data\\raw\\MARUTI.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "TITAN.NS": {
+      "path": "ML\\data\\raw\\TITAN.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "ULTRACEMCO.NS": {
+      "path": "ML\\data\\raw\\ULTRACEMCO.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "ASIANPAINT.NS": {
+      "path": "ML\\data\\raw\\ASIANPAINT.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "WIPRO.NS": {
+      "path": "ML\\data\\raw\\WIPRO.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "NTPC.NS": {
+      "path": "ML\\data\\raw\\NTPC.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "POWERGRID.NS": {
+      "path": "ML\\data\\raw\\POWERGRID.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "ONGC.NS": {
+      "path": "ML\\data\\raw\\ONGC.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "TMPV.NS": {
+      "path": "ML\\data\\raw\\TMPV.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "TATASTEEL.NS": {
+      "path": "ML\\data\\raw\\TATASTEEL.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "JSWSTEEL.NS": {
+      "path": "ML\\data\\raw\\JSWSTEEL.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "ADANIPORTS.NS": {
+      "path": "ML\\data\\raw\\ADANIPORTS.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "COALINDIA.NS": {
+      "path": "ML\\data\\raw\\COALINDIA.NS.csv.gz",
+      "rows": 3961,
+      "first_date": "2010-11-04",
+      "last_date": "2026-11-27"
+    },
+    "NESTLEIND.NS": {
+      "path": "ML\\data\\raw\\NESTLEIND.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "HINDUNILVR.NS": {
+      "path": "ML\\data\\raw\\HINDUNILVR.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "TECHM.NS": {
+      "path": "ML\\data\\raw\\TECHM.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "BAJAJFINSV.NS": {
+      "path": "ML\\data\\raw\\BAJAJFINSV.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "INDUSINDBK.NS": {
+      "path": "ML\\data\\raw\\INDUSINDBK.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "EICHERMOT.NS": {
+      "path": "ML\\data\\raw\\EICHERMOT.NS.csv.gz",
+      "rows": 4172,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "^GSPC": {
+      "path": "ML\\data\\benchmarks\\IDX_GSPC.csv.gz",
+      "rows": 4251,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-25"
+    },
+    "^INDIAVIX": {
+      "path": "ML\\data\\benchmarks\\IDX_INDIAVIX.csv.gz",
+      "rows": 4150,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "^NSEI": {
+      "path": "ML\\data\\benchmarks\\IDX_NSEI.csv.gz",
+      "rows": 4151,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    },
+    "^VIX": {
+      "path": "ML\\data\\benchmarks\\IDX_VIX.csv.gz",
+      "rows": 4255,
+      "first_date": "2010-01-04",
+      "last_date": "2026-11-27"
+    }
+  },
+  "missing": []
+}

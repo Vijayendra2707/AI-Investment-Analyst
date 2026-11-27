@@ -58,7 +58,7 @@ export default function Sidebar({ collapsed, onToggleCollapsed, mobile = false, 
 
   const recent = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const list = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
+    const list = conversations; // server returns newest first
     return (term ? list.filter((c) => c.title.toLowerCase().includes(term)) : list).slice(0, 12);
   }, [conversations, search]);
 
@@ -185,7 +185,7 @@ export default function Sidebar({ collapsed, onToggleCollapsed, mobile = false, 
                 {recent.map((c) => {
                   const href = `/chat/${c.id}`;
                   const active = pathname === href;
-                  const pending = c.turns.some((t) => t.status === "pending");
+                  const pending = c.active;
                   return (
                     <li key={c.id}>
                       <Link

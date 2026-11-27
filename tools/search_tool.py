@@ -1,4 +1,5 @@
 from config.settings import settings
+from utils.cache import cache
 from langchain_tavily import TavilySearch
 
 search_tool = TavilySearch(
@@ -8,4 +9,10 @@ search_tool = TavilySearch(
 )
 
 def search_news(query: str):
-    return search_tool.invoke(query)
+    """Tavily news search, cached for 30 minutes to save credits on repeat analyses."""
+    return cache.cached(
+        f"tavily-news:{query.strip().lower()}",
+        lambda: search_tool.invoke(query),
+        ttl=30 * 60,
+        stale_ttl=24 * 60 * 60,
+    )

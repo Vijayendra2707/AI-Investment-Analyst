@@ -1,0 +1,410 @@
+{
+  "model_name": "AlphaFlow cross-sectional ranker",
+  "model_version": "v2",
+  "trained_at": "2026-11-27T10:14:13+00:00",
+  "horizon_groups": {
+    "short_term": [
+      "1M",
+      "3M",
+      "6M"
+    ],
+    "long_term": [
+      "12M"
+    ]
+  },
+  "target": "Within-market rank of the volatility-adjusted excess return vs the market benchmark",
+  "random_seed": 42,
+  "library_versions": {
+    "xgboost": "3.4.1",
+    "sklearn": "1.9.1",
+    "pandas": "3.1.0",
+    "python": "3.12.10"
+  },
+  "status_note": "Artifacts stay experimental until a person reviews the holdout results. The 2025 holdout was viewed once before for an earlier 20-day model, so it is not perfectly fresh.",
+  "horizons": {
+    "1M": {
+      "horizon_key": "1M",
+      "horizon_trading_days": 21,
+      "selected_model": "ridge_regression",
+      "selection_walk_forward_ic": {
+        "simple_momentum_rank": 0.023466666666666667,
+        "ridge_regression": 0.040466666666666665,
+        "xgboost": 0.02723333333333333,
+        "blend": 0.0348
+      },
+      "features": [
+        "cs_ret_5",
+        "cs_ret_21",
+        "cs_ret_63",
+        "cs_ret_126",
+        "cs_ret_252",
+        "cs_mom_12_1",
+        "cs_excess_21",
+        "cs_excess_63",
+        "cs_excess_126",
+        "cs_vol_21",
+        "cs_vol_63",
+        "cs_vol_ratio_21_63",
+        "cs_downside_vol_63",
+        "cs_beta_126",
+        "cs_corr_126",
+        "cs_dist_52w_high",
+        "cs_dist_52w_low",
+        "cs_price_sma50",
+        "cs_price_sma200",
+        "cs_sma50_sma200",
+        "cs_rsi_14",
+        "cs_max_drawdown_63",
+        "cs_volume_ratio_21_63",
+        "cs_log_dollar_volume_21"
+      ],
+      "xgboost_params": {
+        "n_estimators": 800,
+        "learning_rate": 0.02,
+        "max_depth": 3,
+        "min_child_weight": 300,
+        "subsample": 0.7,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 10.0,
+        "objective": "reg:squarederror",
+        "tree_method": "hist",
+        "random_state": 42,
+        "n_jobs": -1,
+        "early_stopping_rounds": 75
+      },
+      "ridge_alpha": 100.0,
+      "xgboost_best_iteration": 4,
+      "train_period": [
+        "2011-01-03",
+        "2023-11-01"
+      ],
+      "validation_period": [
+        "2023-12-04",
+        "2024-11-29"
+      ],
+      "holdout_period": [
+        "2025-01-01",
+        "2025-12-31"
+      ],
+      "test_years": [
+        2022,
+        2023,
+        2024
+      ],
+      "acceptance": {
+        "IN": {
+          "walk_forward_mean_ic": 0.0576,
+          "holdout_mean_ic": -0.0143,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": false,
+          "holdout_net_active_return_positive": true,
+          "passes_all": false,
+          "holdout_independent_periods": 12,
+          "status": "no_edge"
+        },
+        "US": {
+          "walk_forward_mean_ic": 0.0233,
+          "holdout_mean_ic": -0.0204,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": false,
+          "holdout_ic_positive": false,
+          "holdout_net_active_return_positive": false,
+          "passes_all": false,
+          "holdout_independent_periods": 12,
+          "status": "no_edge"
+        }
+      }
+    },
+    "3M": {
+      "horizon_key": "3M",
+      "horizon_trading_days": 63,
+      "selected_model": "xgboost",
+      "selection_walk_forward_ic": {
+        "simple_momentum_rank": 0.0005999999999999998,
+        "ridge_regression": 0.07198333333333333,
+        "xgboost": 0.08508333333333333,
+        "blend": 0.08228333333333332
+      },
+      "features": [
+        "cs_ret_5",
+        "cs_ret_21",
+        "cs_ret_63",
+        "cs_ret_126",
+        "cs_ret_252",
+        "cs_mom_12_1",
+        "cs_excess_21",
+        "cs_excess_63",
+        "cs_excess_126",
+        "cs_vol_21",
+        "cs_vol_63",
+        "cs_vol_ratio_21_63",
+        "cs_downside_vol_63",
+        "cs_beta_126",
+        "cs_corr_126",
+        "cs_dist_52w_high",
+        "cs_dist_52w_low",
+        "cs_price_sma50",
+        "cs_price_sma200",
+        "cs_sma50_sma200",
+        "cs_rsi_14",
+        "cs_max_drawdown_63",
+        "cs_volume_ratio_21_63",
+        "cs_log_dollar_volume_21"
+      ],
+      "xgboost_params": {
+        "n_estimators": 800,
+        "learning_rate": 0.02,
+        "max_depth": 3,
+        "min_child_weight": 300,
+        "subsample": 0.7,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 10.0,
+        "objective": "reg:squarederror",
+        "tree_method": "hist",
+        "random_state": 42,
+        "n_jobs": -1,
+        "early_stopping_rounds": 75
+      },
+      "ridge_alpha": 100.0,
+      "xgboost_best_iteration": 10,
+      "train_period": [
+        "2011-01-03",
+        "2023-06-30"
+      ],
+      "validation_period": [
+        "2023-10-02",
+        "2024-10-01"
+      ],
+      "holdout_period": [
+        "2025-01-01",
+        "2025-12-31"
+      ],
+      "test_years": [
+        2022,
+        2023,
+        2024
+      ],
+      "acceptance": {
+        "IN": {
+          "walk_forward_mean_ic": 0.1218,
+          "holdout_mean_ic": 0.0526,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": true,
+          "holdout_net_active_return_positive": true,
+          "passes_all": true,
+          "holdout_independent_periods": 4,
+          "status": "validated"
+        },
+        "US": {
+          "walk_forward_mean_ic": 0.0483,
+          "holdout_mean_ic": 0.0163,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": true,
+          "holdout_net_active_return_positive": false,
+          "passes_all": false,
+          "holdout_independent_periods": 4,
+          "status": "weak_evidence"
+        }
+      }
+    },
+    "6M": {
+      "horizon_key": "6M",
+      "horizon_trading_days": 126,
+      "selected_model": "ridge_regression",
+      "selection_walk_forward_ic": {
+        "simple_momentum_rank": 0.01313333333333333,
+        "ridge_regression": 0.11886666666666666,
+        "xgboost": 0.10158333333333334,
+        "blend": 0.11496666666666666
+      },
+      "features": [
+        "cs_ret_5",
+        "cs_ret_21",
+        "cs_ret_63",
+        "cs_ret_126",
+        "cs_ret_252",
+        "cs_mom_12_1",
+        "cs_excess_21",
+        "cs_excess_63",
+        "cs_excess_126",
+        "cs_vol_21",
+        "cs_vol_63",
+        "cs_vol_ratio_21_63",
+        "cs_downside_vol_63",
+        "cs_beta_126",
+        "cs_corr_126",
+        "cs_dist_52w_high",
+        "cs_dist_52w_low",
+        "cs_price_sma50",
+        "cs_price_sma200",
+        "cs_sma50_sma200",
+        "cs_rsi_14",
+        "cs_max_drawdown_63",
+        "cs_volume_ratio_21_63",
+        "cs_log_dollar_volume_21"
+      ],
+      "xgboost_params": {
+        "n_estimators": 800,
+        "learning_rate": 0.02,
+        "max_depth": 3,
+        "min_child_weight": 300,
+        "subsample": 0.7,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 10.0,
+        "objective": "reg:squarederror",
+        "tree_method": "hist",
+        "random_state": 42,
+        "n_jobs": -1,
+        "early_stopping_rounds": 75
+      },
+      "ridge_alpha": 100.0,
+      "xgboost_best_iteration": 18,
+      "train_period": [
+        "2011-01-03",
+        "2022-12-28"
+      ],
+      "validation_period": [
+        "2023-07-03",
+        "2024-07-01"
+      ],
+      "holdout_period": [
+        "2025-01-01",
+        "2025-12-31"
+      ],
+      "test_years": [
+        2022,
+        2023,
+        2024
+      ],
+      "acceptance": {
+        "IN": {
+          "walk_forward_mean_ic": 0.1802,
+          "holdout_mean_ic": 0.1432,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": true,
+          "holdout_net_active_return_positive": true,
+          "passes_all": true,
+          "holdout_independent_periods": 2,
+          "status": "promising"
+        },
+        "US": {
+          "walk_forward_mean_ic": 0.0575,
+          "holdout_mean_ic": -0.0233,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": false,
+          "holdout_net_active_return_positive": true,
+          "passes_all": false,
+          "holdout_independent_periods": 2,
+          "status": "no_edge"
+        }
+      }
+    },
+    "12M": {
+      "horizon_key": "12M",
+      "horizon_trading_days": 252,
+      "selected_model": "xgboost",
+      "selection_walk_forward_ic": {
+        "simple_momentum_rank": -0.08893333333333332,
+        "ridge_regression": 0.1277,
+        "xgboost": 0.12915,
+        "blend": 0.13413333333333335
+      },
+      "features": [
+        "cs_ret_5",
+        "cs_ret_21",
+        "cs_ret_63",
+        "cs_ret_126",
+        "cs_ret_252",
+        "cs_mom_12_1",
+        "cs_excess_21",
+        "cs_excess_63",
+        "cs_excess_126",
+        "cs_vol_21",
+        "cs_vol_63",
+        "cs_vol_ratio_21_63",
+        "cs_downside_vol_63",
+        "cs_beta_126",
+        "cs_corr_126",
+        "cs_dist_52w_high",
+        "cs_dist_52w_low",
+        "cs_price_sma50",
+        "cs_price_sma200",
+        "cs_sma50_sma200",
+        "cs_rsi_14",
+        "cs_max_drawdown_63",
+        "cs_volume_ratio_21_63",
+        "cs_log_dollar_volume_21"
+      ],
+      "xgboost_params": {
+        "n_estimators": 800,
+        "learning_rate": 0.02,
+        "max_depth": 3,
+        "min_child_weight": 300,
+        "subsample": 0.7,
+        "colsample_bytree": 0.7,
+        "reg_lambda": 10.0,
+        "objective": "reg:squarederror",
+        "tree_method": "hist",
+        "random_state": 42,
+        "n_jobs": -1,
+        "early_stopping_rounds": 75
+      },
+      "ridge_alpha": 100.0,
+      "xgboost_best_iteration": 104,
+      "train_period": [
+        "2011-01-03",
+        "2021-12-30"
+      ],
+      "validation_period": [
+        "2023-01-02",
+        "2023-12-29"
+      ],
+      "holdout_period": [
+        "2025-01-01",
+        "2025-11-24"
+      ],
+      "test_years": [
+        2021,
+        2022,
+        2023
+      ],
+      "acceptance": {
+        "IN": {
+          "walk_forward_mean_ic": 0.223,
+          "holdout_mean_ic": 0.2647,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": true,
+          "holdout_net_active_return_positive": true,
+          "passes_all": true,
+          "holdout_independent_periods": 1,
+          "status": "promising"
+        },
+        "US": {
+          "walk_forward_mean_ic": 0.0353,
+          "holdout_mean_ic": 0.0865,
+          "mean_ic_above_minimum": true,
+          "positive_ic_in_most_folds": true,
+          "beats_momentum_baseline": true,
+          "holdout_ic_positive": true,
+          "holdout_net_active_return_positive": true,
+          "passes_all": true,
+          "holdout_independent_periods": 1,
+          "status": "promising"
+        }
+      }
+    }
+  }
+}

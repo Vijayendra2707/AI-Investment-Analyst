@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertTriangle, RotateCw } from "lucide-react";
+import { AlertTriangle, CircleSlash, RotateCw } from "lucide-react";
 import { memo, useMemo } from "react";
 
-import AnalysisProgress from "./AnalysisProgress";
+import AnalysisProgress, { StageSummary } from "./AnalysisProgress";
+import { cn } from "@/lib/utils";
 import { FinanceAnswer, NewsAnswer } from "./AnswerViews";
 import ComparisonDashboard from "@/components/comparison/ComparisonDashboard";
 import PortfolioAnswer, { isPortfolioResponse } from "./PortfolioAnswer";
@@ -66,7 +67,10 @@ export function ResultView({ result, query }: { result: ChatData; query: string 
   );
 }
 
-function TurnView({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
+function TurnView({ turn, onRetry, onCancel }: { turn: Turn; onRetry: () => void; onCancel: () => void }) {
+  const active = turn.status === "queued" || turn.status === "running";
+  const failed = turn.status === "failed" || turn.status === "cancelled";
+
   return (
     <div className="space-y-4">
       {/* User query */}
@@ -77,13 +81,25 @@ function TurnView({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
       </div>
 
       {/* Assistant */}
-      {turn.status === "pending" && <AnalysisProgress startedAt={turn.startedAt} />}
+      {active && <AnalysisProgress turn={turn} onCancel={onCancel} />}
 
-      {turn.status === "error" && (
-        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-negative/30 bg-negative/5 px-4 py-3 sm:flex-row sm:items-center">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-negative" />
+      {failed && (
+        <div
+          role={turn.status === "failed" ? "alert" : "status"}
+          className={cn(
+            "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center",
+            turn.status === "failed" ? "border-negative/30 bg-negative/5" : "border-border bg-card"
+          )}
+        >
+          {turn.status === "failed" ? (
+            <AlertTriangle className="h-4 w-4 shrink-0 text-negative" />
+          ) : (
+            <CircleSlash className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-medium text-foreground">The analysis didn&apos;t complete</p>
+            <p className="font-medium text-foreground">
+              {turn.status === "failed" ? "The analysis didn't complete" : "Analysis stopped"}
+            </p>
             <p className="text-muted-foreground">{turn.error ?? "Unknown error."}</p>
           </div>
           <button
@@ -92,12 +108,17 @@ function TurnView({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
             className="flex h-8 items-center gap-1.5 self-start rounded-lg border border-border px-3 text-xs font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
           >
             <RotateCw className="h-3.5 w-3.5" />
-            Retry
+            {turn.status === "failed" ? "Retry" : "Run again"}
           </button>
         </div>
       )}
 
-      {turn.status === "success" && turn.result && <ResultView result={turn.result} query={turn.query} />}
+      {turn.status === "succeeded" && turn.result && (
+        <>
+          <StageSummary turn={turn} />
+          <ResultView result={turn.result} query={turn.query} />
+        </>
+      )}
     </div>
   );
 }

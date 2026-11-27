@@ -11,6 +11,8 @@ from api.routers.market import router as market_router
 from api.routers.library import router as library_router
 from api.routers.portfolio import router as portfolio_router
 from api.routers.screener import router as screener_router
+from api.routers.jobs import router as jobs_router
+from api.routers.ml import router as ml_router
 app = FastAPI(
     title="AI Investment Analyst API",
     description="Multi-Agent Investment Analyst powered by LangGraph",
@@ -31,5 +33,7 @@ app.include_router(market_router)
 app.include_router(library_router)
 app.include_router(portfolio_router)
 app.include_router(screener_router)
+app.include_router(jobs_router)
+app.include_router(ml_router)
 app.include_router(chat_router)
 app.include_router(conversation_router)

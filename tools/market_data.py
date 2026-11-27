@@ -14,7 +14,8 @@ from datetime import date
 import requests
 import yfinance as yf
 
-from tools.finance_tool import _get
+from tools.finance_tool import FMPUnavailable, _get
+from utils.cache import cache
 from utils.logger import logger
 
 FMP = "Financial Modeling Prep"
@@ -109,11 +110,13 @@ def get_quote(ticker: str) -> dict:
     try:
         return _fmp_quote(ticker)
     except Exception as exc:
-        if not (is_plan_error(exc) or isinstance(exc, NotCovered)):
+        if not (is_plan_error(exc) or isinstance(exc, (NotCovered, FMPUnavailable))):
             logger.warning("FMP quote failed | Ticker=%s | %s", ticker, describe_error(exc))
 
     try:
-        return _yahoo_quote(ticker)
+        return _cached_yahoo("quote", ticker, lambda: _yahoo_quote(ticker), ttl=60)
+    except NotCovered:
+        raise
     except Exception as exc:
         logger.info("Yahoo quote unavailable | Ticker=%s | %s", ticker, exc)
         raise NotCovered(ticker)
@@ -123,7 +126,37 @@ def get_quote(ticker: str) -> dict:
 # Snapshot (profile + fundamentals)
 # ----------------------------------
 
+_STALE = 7 * 24 * 60 * 60
+_NOT_COVERED_TTL = 6 * 60 * 60
+_NOT_COVERED = {"__not_covered__": True}
+
+
+def _cached_yahoo(kind: str, key: str, loader, ttl: int):
+    """Shared-cache wrapper for Yahoo calls; also remembers tickers Yahoo doesn't know."""
+
+    cache_key = f"yahoo-{kind}:{key}"
+
+    def load():
+        try:
+            return loader()
+        except NotCovered:
+            return _NOT_COVERED
+
+    value = cache.cached(cache_key, load, ttl=ttl, stale_ttl=_STALE)
+
+    if value == _NOT_COVERED:
+        # Re-cache with the shorter TTL so new listings are picked up later.
+        cache.set(cache_key, _NOT_COVERED, _NOT_COVERED_TTL)
+        raise NotCovered(key)
+
+    return value
+
+
 def yahoo_snapshot(ticker: str) -> dict:
+    return _cached_yahoo("snapshot", ticker.upper(), lambda: _yahoo_snapshot(ticker), ttl=15 * 60)
+
+
+def _yahoo_snapshot(ticker: str) -> dict:
     info = yf.Ticker(ticker).info or {}
     price = _num(info.get("currentPrice")) or _num(info.get("regularMarketPrice"))
 
@@ -184,6 +217,12 @@ def yahoo_snapshot(ticker: str) -> dict:
 # ----------------------------------
 
 def yahoo_history(ticker: str, start: date) -> list[dict]:
+    return _cached_yahoo(
+        "history", f"{ticker.upper()}:{start.isoformat()}", lambda: _yahoo_history(ticker, start), ttl=60 * 60
+    )
+
+
+def _yahoo_history(ticker: str, start: date) -> list[dict]:
     frame = yf.Ticker(ticker).history(start=start.isoformat(), interval="1d", auto_adjust=False)
 
     if frame is None or frame.empty:

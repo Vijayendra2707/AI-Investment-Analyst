@@ -16,14 +16,14 @@ from pathlib import Path
 
 import yfinance as yf
 
+from utils.cache import cache
 from utils.logger import logger
 
 UNIVERSE_PATH = Path(__file__).resolve().parent.parent / "ML" / "configs" / "universe.json"
 CACHE_TTL_SECONDS = 60 * 60
 
-_cache: dict | None = None
-_cache_time = 0.0
 _lock = threading.Lock()
+_CACHE_KEY = "screener:v1"
 
 
 def _num(value):
@@ -126,11 +126,10 @@ def _build() -> dict:
 
 
 def get_screener(force: bool = False) -> dict:
-    global _cache, _cache_time
+    """Shared cache (survives restarts); one build at a time per process."""
 
     with _lock:
-        if not force and _cache and time.time() - _cache_time < CACHE_TTL_SECONDS:
-            return _cache
-        _cache = _build()
-        _cache_time = time.time()
-        return _cache
+        if force:
+            cache.delete(_CACHE_KEY)
+        # Serve yesterday's data if a rebuild fails.
+        return cache.cached(_CACHE_KEY, _build, ttl=CACHE_TTL_SECONDS, stale_ttl=24 * 60 * 60)

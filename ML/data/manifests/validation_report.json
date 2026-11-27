@@ -1,0 +1,140 @@
+{
+  "stocks": {
+    "AMD": {
+      "zero_volume_rows": 1,
+      "large_daily_moves": {
+        "2016-04-22": 52.3
+      }
+    },
+    "DHR": {
+      "large_daily_moves": {
+        "2016-07-05": 61.2
+      }
+    },
+    "NFLX": {
+      "large_daily_moves": {
+        "2013-01-24": 42.2
+      }
+    },
+    "PLTR": {
+      "short_history_years": 6.2
+    },
+    "RELIANCE.NS": {
+      "zero_volume_rows": 4
+    },
+    "TCS.NS": {
+      "zero_volume_rows": 4
+    },
+    "HDFCBANK.NS": {
+      "zero_volume_rows": 4
+    },
+    "ICICIBANK.NS": {
+      "zero_volume_rows": 4
+    },
+    "INFY.NS": {
+      "zero_volume_rows": 4
+    },
+    "BHARTIARTL.NS": {
+      "zero_volume_rows": 4
+    },
+    "SBIN.NS": {
+      "zero_volume_rows": 4
+    },
+    "ITC.NS": {
+      "zero_volume_rows": 3
+    },
+    "LT.NS": {
+      "zero_volume_rows": 4
+    },
+    "BAJFINANCE.NS": {
+      "zero_volume_rows": 4
+    },
+    "KOTAKBANK.NS": {
+      "zero_volume_rows": 4
+    },
+    "AXISBANK.NS": {
+      "zero_volume_rows": 4
+    },
+    "HCLTECH.NS": {
+      "zero_volume_rows": 16
+    },
+    "SUNPHARMA.NS": {
+      "zero_volume_rows": 4
+    },
+    "MARUTI.NS": {
+      "zero_volume_rows": 5
+    },
+    "TITAN.NS": {
+      "zero_volume_rows": 4
+    },
+    "ULTRACEMCO.NS": {
+      "zero_volume_rows": 4
+    },
+    "ASIANPAINT.NS": {
+      "zero_volume_rows": 4
+    },
+    "WIPRO.NS": {
+      "zero_volume_rows": 4
+    },
+    "NTPC.NS": {
+      "zero_volume_rows": 4
+    },
+    "POWERGRID.NS": {
+      "zero_volume_rows": 4
+    },
+    "ONGC.NS": {
+      "zero_volume_rows": 4
+    },
+    "TMPV.NS": {
+      "zero_volume_rows": 4,
+      "large_daily_moves": {
+        "2025-10-14": 40.2
+      }
+    },
+    "TATASTEEL.NS": {
+      "zero_volume_rows": 4
+    },
+    "JSWSTEEL.NS": {
+      "zero_volume_rows": 11
+    },
+    "ADANIPORTS.NS": {
+      "zero_volume_rows": 6
+    },
+    "COALINDIA.NS": {
+      "zero_volume_rows": 4
+    },
+    "NESTLEIND.NS": {
+      "zero_volume_rows": 8,
+      "large_daily_moves": {
+        "2010-01-08": 76.3
+      }
+    },
+    "HINDUNILVR.NS": {
+      "zero_volume_rows": 4
+    },
+    "TECHM.NS": {
+      "zero_volume_rows": 4
+    },
+    "BAJAJFINSV.NS": {
+      "zero_volume_rows": 5
+    },
+    "INDUSINDBK.NS": {
+      "zero_volume_rows": 4,
+      "large_daily_moves": {
+        "2020-03-26": 44.7
+      }
+    },
+    "EICHERMOT.NS": {
+      "zero_volume_rows": 4
+    }
+  },
+  "benchmarks": {},
+  "missing": [],
+  "summary": {
+    "stocks_with_issues": 37,
+    "missing_series": 0,
+    "short_history": [
+      "PLTR"
+    ]
+  }
+}

@@ -86,6 +86,9 @@ logs/
 # SQLite Databases
 # ==========================
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite3
 
 # ==========================
@@ -131,3 +134,9 @@ pnpm-debug.log*
 # ==========================
 coverage.xml
 .coverage
+# ==========================
+# ML data (re-downloadable: python -m ML.src.data_collection)
+# ==========================
+ML/data/raw/
+ML/data/benchmarks/
+ML/data/processed/

@@ -7,6 +7,7 @@ from utils.rate_limit import RateLimiter
 
 from api.schemas import ChatRequest, ChatResponse
 from api.responses import success_response
+from services.chat_payload import build_payload
 from services.graph_service import graph_service
 from services.portfolio_analysis import analyze_portfolio, is_portfolio_query
 from utils.logger import logger
@@ -24,26 +25,6 @@ def ensure_thread_owner(thread_id: str, user: dict):
 
     if thread_id != user["id"] and not thread_id.startswith(f"{user['id']}:"):
         raise HTTPException(status_code=403, detail="Conversation does not belong to this user")
-
-
-def build_details(result: dict) -> dict:
-    """Per-company agent outputs, exposed alongside the workflow response."""
-
-    details = {}
-
-    for company in result.get("companies", []):
-
-        key = company.key
-
-        details[key] = {
-            "finance": result.get("finance", {}).get(key),
-            "news": result.get("news", {}).get(key),
-            "risks": result.get("risks", {}).get(key),
-            "recommendation": result.get("recommendation", {}).get(key),
-            "sources": result.get("sources", {}).get(key, []),
-        }
-
-    return jsonable_encoder(details)
 
 
 @router.post(
@@ -90,63 +71,12 @@ def chat(
 
 )
 
-    # ----------------------------------
-    # Choose response
-    # ----------------------------------
-
-    workflow = result["workflow"].value
-
-    if workflow == "investment":
-
-        response = result["report"]
-
-    elif workflow == "comparison":
-
-        response = result["comparison"]
-
-    elif workflow == "news":
-
-        response = result["news"]
-
-    elif workflow == "finance":
-
-        response = result["finance"]
-
-    elif workflow == "news_finance":
-
-        response = {
-            "news": result["news"],
-            "finance": result["finance"],
-        }
-
-    else:
-
-        response = {}
+    payload = build_payload(result)
 
     logger.info(
-    "Chat request completed | Thread=%s | Workflow=%s",
-    request.thread_id,
-    workflow,
-)
-    # ----------------------------------
-    # Return
-    # ----------------------------------
+        "Chat request completed | Thread=%s | Workflow=%s",
+        request.thread_id,
+        payload["workflow"],
+    )
 
-    return success_response({
-
-    "workflow": workflow,
-
-    "companies": [
-
-        company.model_dump()
-
-        for company in result["companies"]
-
-    ],
-
-    "response": response,
-
-    "details": build_details(result),
-
-    
-})
+    return success_response(payload)

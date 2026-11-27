@@ -1,13 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Loader2, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 
 import { Skeleton } from "@/components/analysis/primitives";
 import CompanySearch from "@/components/common/CompanySearch";
 import { PageContainer, PageHeader } from "@/components/common/Page";
-import { useConversations } from "@/components/providers/ConversationProvider";
+import { useStartAnalysis } from "@/components/providers/ConversationProvider";
 import { useWatchlist } from "@/components/providers/WatchlistProvider";
 import { formatCompact, formatNumber, formatPrice, formatSignedPercent, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -38,8 +37,7 @@ function QuoteCells({ item }: { item: WatchlistItem }) {
 }
 
 export default function WatchlistPage() {
-  const router = useRouter();
-  const { startConversation } = useConversations();
+  const start = useStartAnalysis();
   const { add, remove, has, version } = useWatchlist();
 
   const [items, setItems] = useState<WatchlistItem[] | null>(null);
@@ -88,8 +86,7 @@ export default function WatchlistPage() {
   }
 
   function analyze(item: WatchlistItem) {
-    const id = startConversation(`Analyze ${item.company_name || item.name || item.ticker} (${item.ticker})`);
-    router.push(`/chat/${id}`);
+    void start(`Analyze ${item.company_name || item.name || item.ticker} (${item.ticker})`);
   }
 
   return (
