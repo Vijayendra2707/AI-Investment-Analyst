@@ -1,0 +1,61 @@
+{
+  "config_version": "1.0.0",
+  "provider": "yfinance",
+  "date_range": {
+    "start": "2010-01-01",
+    "end": null,
+    "timezone": "UTC"
+  },
+  "download": {
+    "interval": "1d",
+    "auto_adjust": false,
+    "actions": true,
+    "repair": false,
+    "threads": true,
+    "progress": false,
+    "retry_attempts": 3
+  },
+  "price_fields": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Adj Close",
+    "Volume"
+  ],
+  "price_convention": {
+    "return_price": "Adj Close",
+    "execution_price": "Open",
+    "preserve_raw_ohlcv": true,
+    "preserve_corporate_actions": true
+  },
+  "benchmarks": {
+    "US": "^GSPC",
+    "IN": "^NSEI",
+    "US_VOLATILITY": "^VIX",
+    "IN_VOLATILITY": "^INDIAVIX"
+  },
+  "quality_checks": {
+    "check_duplicate_dates": true,
+    "check_missing_dates": true,
+    "check_nonpositive_prices": true,
+    "check_zero_volume": true,
+    "flag_daily_moves_above_pct": 40,
+    "max_benchmark_staleness_days": 5,
+    "max_feature_gap_fill_days": 2,
+    "never_forward_fill_targets": true
+  },
+  "storage": {
+    "raw_directory": "ML/data/raw",
+    "benchmark_directory": "ML/data/benchmarks",
+    "processed_directory": "ML/data/processed",
+    "manifest_directory": "ML/data/manifests",
+    "preserve_download_snapshots": true,
+    "record_retrieval_timestamp": true
+  },
+  "history_requirements": {
+    "preferred_years": 15,
+    "minimum_years": 10,
+    "document_short_history": true
+  }
+}

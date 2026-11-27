@@ -1,10 +1,9 @@
 import os
 import requests
-from dotenv import load_dotenv
+from config.settings import settings
+from utils.logger import logger
 
-load_dotenv()
-
-API_KEY = os.getenv("FMP_API_KEY")
+API_KEY = settings.FMP_API_KEY
 BASE_URL = "https://financialmodelingprep.com/stable"
 
 if not API_KEY:
@@ -87,7 +86,7 @@ def get_financial_data(ticker: str) -> dict:
     except Exception:
         ratios = {}
 
-    return {
+    data = {
         "company": profile.get("companyName"),
         "sector": profile.get("sector"),
         "industry": profile.get("industry"),
@@ -103,6 +102,70 @@ def get_financial_data(ticker: str) -> dict:
         "net_income": income.get("netIncome"),
         "eps": income.get("eps"),
 
-        "pe_ratio": ratios.get("priceEarningsRatio"),
+        # FMP's stable API names this field priceToEarningsRatio
+        "pe_ratio": ratios.get("priceToEarningsRatio") or ratios.get("priceEarningsRatio"),
         "roe": ratios.get("returnOnEquity"),
     }
+
+    return _fill_from_yahoo(ticker, data)
+
+
+# Yahoo Finance fields used when FMP has no value (quota exhausted, plan
+# doesn't cover the listing, or the field is missing).
+_YAHOO_FIELDS = {
+    "company": "company_name",
+    "sector": "sector",
+    "industry": "industry",
+    "price": "price",
+    "market_cap": "market_cap",
+    "revenue": "revenue",
+    "net_income": "net_income",
+    "eps": "eps",
+    "pe_ratio": "pe_ratio",
+    "roe": "roe",
+}
+
+
+def _fill_from_yahoo(ticker: str, data: dict) -> dict:
+    missing = [key for key in _YAHOO_FIELDS if data.get(key) is None]
+
+    if not missing:
+        data["data_source"] = "Financial Modeling Prep (latest fiscal year)"
+        return data
+
+    # Imported lazily: tools.market_data imports this module.
+    from tools.market_data import NotCovered, yahoo_snapshot
+
+    try:
+        snapshot = yahoo_snapshot(ticker)
+    except NotCovered:
+        if all(data.get(key) is None for key in _YAHOO_FIELDS):
+            # Nothing from either provider: FinanceAgent reports the data as unavailable.
+            return {}
+        data["data_source"] = "Financial Modeling Prep (partial; no fallback data found)"
+        return data
+    except Exception as exc:
+        logger.warning("Yahoo fallback failed | Ticker=%s | %s", ticker, exc)
+        data["data_source"] = "Financial Modeling Prep (partial)"
+        return data
+
+    filled = []
+    for key in missing:
+        value = snapshot.get(_YAHOO_FIELDS[key])
+        if value is not None:
+            data[key] = value
+            filled.append(key)
+
+    if len(filled) == len(_YAHOO_FIELDS):
+        data["data_source"] = "Yahoo Finance (trailing twelve months)"
+    elif filled:
+        data["data_source"] = (
+            "Financial Modeling Prep (latest fiscal year); "
+            f"Yahoo Finance trailing twelve months for: {', '.join(filled)}"
+        )
+    else:
+        data["data_source"] = "Financial Modeling Prep (partial)"
+
+    logger.info("Finance data | Ticker=%s | Source=%s", ticker, data["data_source"])
+
+    return data

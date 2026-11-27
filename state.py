@@ -29,6 +29,9 @@ class InvestmentState(TypedDict):
 
     news: dict[str, NewsOutput]
 
+    # Raw news search results used by the NewsAgent, per company key
+    sources: dict[str, list[dict]]
+
     finance: dict[str, FinanceOutput]
 
     risks: dict[str, RiskOutput]

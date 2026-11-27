@@ -4,7 +4,9 @@ from prompts.planner_prompt import planner_prompt
 from models.planner_model import PlannerOutput
 
 structured_llm = llm.with_structured_output(
-    PlannerOutput
+    PlannerOutput,
+    method="json_schema",
+    strict=True,
 )
 
 planner_chain = planner_prompt | structured_llm

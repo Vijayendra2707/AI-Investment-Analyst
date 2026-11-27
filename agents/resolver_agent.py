@@ -14,7 +14,9 @@ from state import InvestmentState
 from llms.llm import llm
 
 structured_llm = llm.with_structured_output(
-    ResolverOutput
+    ResolverOutput,
+    method="json_schema",
+    strict=True,
 )
 
 resolver_chain = resolver_prompt | structured_llm

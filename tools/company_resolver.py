@@ -1,41 +1,43 @@
-import os
-import requests
+import re
 
-from dotenv import load_dotenv
+import requests
+import yfinance as yf
+
+from config.settings import settings
+from utils.logger import logger
 
 from tools.resolver_utils import is_valid_company, score_candidate
 
-load_dotenv()
 
-API_KEY = os.getenv("FMP_API_KEY")
+API_KEY = settings.FMP_API_KEY
 BASE_URL = "https://financialmodelingprep.com/stable"
 
 def search_by_symbol(query: str):
 
-    url = (
-        f"{BASE_URL}/search-symbol"
-        f"?query={query}"
-        f"&apikey={API_KEY}"
+    response = requests.get(
+        f"{BASE_URL}/search-symbol",
+        params={"query": query, "apikey": API_KEY},
+        timeout=10,
     )
 
-    response = requests.get(url)
-
     if response.status_code != 200:
+        # 429 = daily FMP quota used up; callers fall back to Yahoo search.
+        logger.warning("FMP search-symbol failed | Status=%s | Query=%s", response.status_code, query)
         return []
 
     return response.json()
 
 def search_by_name(query: str):
 
-    url = (
-        f"{BASE_URL}/search-name"
-        f"?query={query}"
-        f"&apikey={API_KEY}"
+    response = requests.get(
+        f"{BASE_URL}/search-name",
+        params={"query": query, "apikey": API_KEY},
+        timeout=10,
     )
 
-    response = requests.get(url)
-
     if response.status_code != 200:
+        # 429 = daily FMP quota used up; callers fall back to Yahoo search.
+        logger.warning("FMP search-name failed | Status=%s | Query=%s", response.status_code, query)
         return []
 
     return response.json()
@@ -62,6 +64,10 @@ def search_companies(query: str):
     symbol_results = search_by_symbol(query)
 
     name_results = search_by_name(query)
+
+    if not symbol_results and not name_results:
+        # FMP unavailable (e.g. quota exhausted) or no match: use Yahoo Finance search.
+        name_results = yahoo_search(query)
 
     merged = []
 
@@ -140,3 +146,143 @@ def remove_duplicates(companies):
         unique.append(company)
 
     return unique
+
+# ----------------------------------
+# Yahoo Finance search (fallback / typeahead)
+# ----------------------------------
+
+# Yahoo exchange display names -> the short codes used in EXCHANGE_PRIORITY
+_YAHOO_EXCHANGES = {
+    "NASDAQ": "NASDAQ",
+    "NYSE": "NYSE",
+    "NYSEArca": "NYSE",
+    "NYSE American": "NYSE",
+    "NSE": "NSE",
+    "Bombay": "BSE",
+    "BSE": "BSE",
+    "LSE": "LSE",
+    "London": "LSE",
+    "XETRA": "XETRA",
+    "Frankfurt": "FRA",
+    "Tokyo": "JPX",
+    "HKSE": "HKSE",
+}
+
+_SUFFIX_CURRENCY = {
+    ".NS": "INR", ".BO": "INR", ".L": "GBP", ".TO": "CAD", ".V": "CAD",
+    ".DE": "EUR", ".F": "EUR", ".PA": "EUR", ".MI": "EUR", ".AS": "EUR", ".MC": "EUR",
+    ".T": "JPY", ".HK": "HKD", ".AX": "AUD", ".SW": "CHF", ".KS": "KRW", ".SS": "CNY", ".SZ": "CNY",
+}
+
+
+def _currency_for(symbol: str, exchange: str) -> str | None:
+    for suffix, currency in _SUFFIX_CURRENCY.items():
+        if symbol.upper().endswith(suffix):
+            return currency
+    if "." not in symbol and exchange in ("NASDAQ", "NYSE"):
+        return "USD"
+    return None
+
+
+def yahoo_search(query: str, limit: int = 10) -> list[dict]:
+    """Equity matches from Yahoo Finance, in FMP's result shape. Relevance-ranked by Yahoo."""
+
+    try:
+        quotes = yf.Search(query, max_results=limit, news_count=0).quotes or []
+    except Exception as exc:
+        logger.warning("Yahoo search failed | Query=%s | %s", query, exc)
+        return []
+
+    results = []
+
+    for quote in quotes:
+        if quote.get("quoteType") != "EQUITY" or not quote.get("symbol"):
+            continue
+
+        display = quote.get("exchDisp") or quote.get("exchange") or "Unknown"
+        exchange = _YAHOO_EXCHANGES.get(display, display)
+        name = " ".join((quote.get("longname") or quote.get("shortname") or "").split())
+
+        results.append({
+            "symbol": quote["symbol"],
+            "name": name or quote["symbol"],
+            "exchange": exchange,
+            "exchangeFullName": display,
+            "currency": _currency_for(quote["symbol"], exchange),
+        })
+
+    return results
+
+
+# Leveraged / tracker products that is_valid_company doesn't catch
+_PRODUCT_PATTERN = re.compile(
+    r"\b(LEVERAGE|LEVERAGED|TRACKER|ETC|ETP|ETN|WARRANTS?|[-+]?\d+X)\b|GRANITESHARES",
+    re.IGNORECASE,
+)
+
+
+def search_company_groups(query: str, limit: int = 8) -> list[dict]:
+    """
+    Candidate companies for a free-text name, one entry per company.
+
+    Listings of the same company on several exchanges are collapsed into the
+    best-scoring one (same scoring as search_companies), so different
+    companies with similar names aren't crowded out by duplicate listings.
+    """
+
+    # Yahoo first: relevance-ranked, understands brand names ("google" -> Alphabet)
+    # and doesn't spend the limited daily FMP quota on every keystroke.
+    raw = yahoo_search(query)
+    from_yahoo = bool(raw)
+
+    if not raw:
+        raw = search_by_symbol(query) + search_by_name(query)
+
+    groups: dict[str, dict] = {}
+
+    for item in raw:
+
+        company = normalize_company(item)
+
+        if not company["ticker"] or not company["company_name"]:
+            continue
+
+        if not is_valid_company(company) or _PRODUCT_PATTERN.search(company["company_name"]):
+            continue
+
+        company["currency"] = item.get("currency")
+        company["exchange_full_name"] = item.get("exchangeFullName")
+        company["score"] = score_candidate(company, query)
+
+        key = _name_key(company["company_name"])
+        best = groups.get(key)
+
+        if best is None:
+            company["listings"] = 1
+            groups[key] = company
+            continue
+
+        best["listings"] += 1
+
+        # Yahoo lists the primary listing first; for FMP, higher score wins and
+        # ties prefer the plain (shorter) symbol, e.g. RELI over RELIW.
+        if not from_yahoo and (company["score"], -len(company["ticker"])) > (best["score"], -len(best["ticker"])):
+            company["listings"] = best["listings"]
+            groups[key] = company
+
+    ranked = list(groups.values())
+
+    if not from_yahoo:
+        ranked.sort(key=lambda c: c["score"], reverse=True)
+
+    return ranked[:limit]
+
+
+_NAME_SUFFIXES = {"inc", "incorporated", "plc", "ltd", "limited", "corp", "corporation", "co", "company", "sa", "ag", "nv", "r", "the"}
+
+
+def _name_key(name: str) -> str:
+    """Normalized company name, so 'Accenture plc' and 'ACCENTURE PLC   R' group together."""
+    words = re.findall(r"[a-z0-9]+", name.lower())
+    core = [w for w in words if w not in _NAME_SUFFIXES]
+    return " ".join(core or words)

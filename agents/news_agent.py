@@ -13,9 +13,27 @@ structured_llm = llm.with_structured_output(
 news_chain = news_prompt | structured_llm
 
 
+def _extract_sources(articles) -> list[dict]:
+    """Keep the citation fields of the search results passed to the LLM."""
+
+    results = articles.get("results", []) if isinstance(articles, dict) else []
+
+    return [
+        {
+            "title": item.get("title"),
+            "url": item.get("url"),
+            "snippet": (item.get("content") or "")[:400],
+            "published_date": item.get("published_date"),
+        }
+        for item in results
+        if isinstance(item, dict) and item.get("url")
+    ]
+
+
 def news_agent(state):
 
     news_results = {}
+    sources = {}
     print("=" * 80)
     print("NEWS AGENT INPUT")
     print("Companies:")
@@ -31,7 +49,8 @@ def news_agent(state):
     if not state["companies"]:
 
         return {
-            "news": {}
+            "news": {},
+            "sources": {},
         }
 
     # ----------------------------------
@@ -47,6 +66,8 @@ def news_agent(state):
         articles = search_news(
             company.company_name
         )
+
+        sources[company.key] = _extract_sources(articles)
 
         if not articles:
 
@@ -99,6 +120,8 @@ def news_agent(state):
 
     return {
 
-        "news": news_results
+        "news": news_results,
+
+        "sources": sources,
 
     }

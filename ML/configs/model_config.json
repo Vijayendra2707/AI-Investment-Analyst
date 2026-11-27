@@ -1,0 +1,132 @@
+{
+  "config_version": "1.0.0",
+  "objective": {
+    "type": "relative_benchmark_outperformance",
+    "description": "Predict stock performance relative to its own market benchmark over a future trading horizon.",
+    "markets": ["US", "IN"],
+    "horizons_trading_days": [20, 60],
+    "prediction_classes": ["DOWN", "NEUTRAL", "UP"],
+    "allow_abstention": true
+  },
+  "targets": {
+    "primary": "volatility_adjusted_excess_return",
+    "alternatives": [
+      "fixed_train_quantile_classification",
+      "cross_sectional_market_date_terciles",
+      "continuous_excess_return_regression"
+    ],
+    "benchmark_alignment": "same_start_and_end_trading_dates",
+    "threshold_estimation": "training_data_only",
+    "never_use_future_features": true
+  },
+  "data_splits": {
+    "method": "expanding_walk_forward",
+    "train_start": "2011-01-01",
+    "validation_years": 1,
+    "test_years": 1,
+    "final_holdout_year": 2025,
+    "purge_overlapping_target_windows": true,
+    "holdout_policy": "evaluate_once_after_model_selection",
+    "proposed_train_end_years": [2020],
+    "proposed_validation_years": [2021],
+    "proposed_test_years": [2022, 2023, 2024]
+  },
+  "models": {
+    "baselines": [
+      "constant_base_rate",
+      "simple_momentum_rank"
+    ],
+    "linear": [
+      "logistic_regression",
+      "ridge_regression"
+    ],
+    "tree_based": [
+      "xgboost"
+    ],
+    "initially_exclude": [
+      "deep_neural_networks",
+      "transformers"
+    ],
+    "prefer_simpler_model_when_performance_is_comparable": true
+  },
+  "features": {
+    "initial_compact_feature_count_target": 25,
+    "full_feature_count_target": 52,
+    "maximum_absolute_correlation_within_family": 0.9,
+    "feature_information_cutoff": "prediction_date_close",
+    "require_train_only_preprocessing": true,
+    "require_feature_parity_test": true
+  },
+  "calibration": {
+    "enabled": true,
+    "methods": ["sigmoid", "isotonic"],
+    "select_using_validation_only": true,
+    "require_reliability_report": true,
+    "abstention_rule": "configured_after_validation"
+  },
+  "backtest": {
+    "signal_time": "close",
+    "execution_time": "next_available_session_open",
+    "holding_period_trading_days": [20, 60],
+    "non_overlapping_positions": true,
+    "round_trip_cost_bps": {
+      "US": 15,
+      "IN": 20
+    },
+    "include_slippage": true
+  },
+  "evaluation": {
+    "classification": [
+      "log_loss",
+      "brier_score",
+      "macro_f1",
+      "class_precision",
+      "class_recall",
+      "calibration_error"
+    ],
+    "ranking": [
+      "daily_cross_sectional_spearman_ic",
+      "mean_ic",
+      "ic_information_ratio",
+      "top_bottom_quintile_excess_return_spread",
+      "percentage_positive_periods"
+    ],
+    "regression": [
+      "mae",
+      "rmse",
+      "rank_correlation"
+    ],
+    "portfolio": [
+      "net_return",
+      "sharpe_ratio",
+      "maximum_drawdown",
+      "turnover",
+      "hit_rate"
+    ],
+    "breakdowns": [
+      "year",
+      "market",
+      "sector",
+      "volatility_regime",
+      "bull_bear_regime"
+    ]
+  },
+  "acceptance_gates": {
+    "proposed_minimum_mean_ic": 0.02,
+    "ic_should_be_positive_in_most_walk_forward_folds": true,
+    "net_return_spread_after_costs_must_be_positive": true,
+    "must_compare_against_baselines": true,
+    "calibration_must_be_reported": true,
+    "must_evaluate_markets_separately": true,
+    "must_report_uncertainty_intervals": true,
+    "holdout_must_not_be_used_for_tuning": true
+  },
+  "reproducibility": {
+    "record_random_seeds": true,
+    "save_feature_names_and_order": true,
+    "save_data_manifest": true,
+    "save_configuration_with_model": true,
+    "save_metrics_with_model": true,
+    "mark_artifact_unvalidated_until_holdout_review": true
+  }
+}
