@@ -29,6 +29,12 @@ class InvestmentState(TypedDict):
 
     news: dict[str, NewsOutput]
 
+    # Raw news search results used by the NewsAgent, per company key
+    sources: dict[str, list[dict]]
+
+    # Deterministic technical analysis per company key (agents/technical_agent.py)
+    technicals: dict[str, dict]
+
     finance: dict[str, FinanceOutput]
 
     risks: dict[str, RiskOutput]

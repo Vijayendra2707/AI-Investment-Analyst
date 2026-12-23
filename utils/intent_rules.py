@@ -1,3 +1,5 @@
+import re
+
 from models.workflow import Workflow
 
 
@@ -18,15 +20,18 @@ FINANCE_KEYWORDS = [
     "revenue",
     "profit",
     "income",
-    "balance sheet",
-    "cash flow",
     "earnings",
     "eps",
     "pe",
     "p/e",
     "roe",
-    "market cap",
     "valuation",
+]
+
+FINANCE_PHRASES = [
+    "balance sheet",
+    "cash flow",
+    "market cap",
 ]
 
 COMPARISON_KEYWORDS = [
@@ -58,10 +63,25 @@ def detect_workflow(query: str) -> Workflow | None:
 
     q = query.lower()
 
-    has_news = any(word in q for word in NEWS_KEYWORDS)
-    has_finance = any(word in q for word in FINANCE_KEYWORDS)
-    has_comparison = any(word in q for word in COMPARISON_KEYWORDS)
-    has_investment = any(word in q for word in INVESTMENT_KEYWORDS)
+    # Split query into words
+    words = set(re.findall(r"\b[\w/]+\b", q))
+
+    has_news = any(keyword in words for keyword in NEWS_KEYWORDS)
+
+    has_finance = (
+        any(keyword in words for keyword in FINANCE_KEYWORDS)
+        or any(phrase in q for phrase in FINANCE_PHRASES)
+    )
+
+    has_comparison = any(
+        keyword in words
+        for keyword in COMPARISON_KEYWORDS
+    )
+
+    has_investment = any(
+        keyword in words
+        for keyword in INVESTMENT_KEYWORDS
+    )
 
     if has_comparison:
         return Workflow.COMPARISON

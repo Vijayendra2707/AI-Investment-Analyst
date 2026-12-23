@@ -3,6 +3,9 @@ from llms.llm import llm
 from prompts.recommendation_prompt import recommendation_prompt
 from models.recommendation_model import RecommendationOutput
 
+from agents.risk_agent import _technical_text as technical_text
+from services.hybrid_recommendation import build_hybrid
+from utils.logger import logger
 from utils.retry import invoke_with_retry
 
 structured_llm = llm.with_structured_output(
@@ -76,11 +79,22 @@ def recommendation_agent(state):
 
                     "risk": risk,
 
+                    "technical": technical_text(analysis.get("technical")),
+
                 }
 
             )
 
-            recommendation_results[key] = response.model_dump()
+            result = response.model_dump()
+
+            # Combine with eligible ML evidence. A failure here must not lose
+            # the research recommendation.
+            try:
+                result["hybrid"] = build_hybrid(company, result, technical=analysis.get("technical"))
+            except Exception:
+                logger.exception("Hybrid recommendation failed | Company=%s", company.company_name)
+
+            recommendation_results[key] = result
 
         except Exception as e:
 

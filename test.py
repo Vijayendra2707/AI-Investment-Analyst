@@ -1,5 +1,5 @@
-from tools.company_resolver import search_companies
+from utils.intent_rules import detect_workflow
 
-print(search_companies("INTEL"))
-print(search_companies("Intel"))
-print(search_companies("Intel Corporation"))
+query = "tell me latest news about OpenAi"
+
+print(detect_workflow(query))

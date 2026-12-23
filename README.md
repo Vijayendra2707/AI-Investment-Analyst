@@ -2,7 +2,7 @@
 
 An **Agentic AI-powered investment research platform** that uses specialized AI agents to analyze companies, retrieve financial data and recent news, compare multiple companies, evaluate risks, and generate structured investment insights from natural-language queries.
 
-Built using **LangGraph, LangChain, Llama, FastAPI, Next.js, Financial Modeling Prep, and Tavily Search**.
+Built using **LangGraph, LangChain, Groq (`openai/gpt-oss-120b`), FastAPI, Next.js, XGBoost, Financial Modeling Prep, Yahoo Finance, and Tavily Search**.
 
 > **Natural Language Query → Multi-Agent Reasoning → Financial & News Data → Structured Investment Analysis → Interactive Dashboard**
 
@@ -376,13 +376,15 @@ External API failures and unexpected agent errors are handled and logged for deb
 * Python
 * LangGraph
 * LangChain
-* Groq / Llama
+* Groq (`openai/gpt-oss-120b`)
+* scikit-learn, XGBoost and SHAP
 * Pydantic
 * FastAPI
 
 ## Data Sources
 
 * Financial Modeling Prep (FMP)
+* Yahoo Finance (ML price history and market-data fallback)
 * Tavily Search API
 
 ## Frontend
@@ -396,9 +398,51 @@ External API failures and unexpected agent errors are handled and logged for deb
 
 ---
 
+# 📐 ML Ranking and Hybrid Recommendation
+
+The `ML/` pipeline ranks 103 large-cap stocks (70 US, 33 Indian) within their own market. It predicts relative performance against the market benchmark, not prices or probabilities.
+
+* **Horizons:** 1, 3, 6 and 12 months (21, 63, 126 and 252 trading days)
+* **Inputs:** 24 price and volume features, converted to within-market ranks
+* **Candidates:** 12-1 momentum baseline, ridge regression, XGBoost, and a ridge/XGBoost blend
+* **Evaluation:** purged expanding walk-forward folds, then a 2025 holdout
+
+Holdout results for the selected models:
+
+| Horizon | Model | Market | Mean IC | 95% CI | Independent periods | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1M | Ridge | IN | -0.014 | -0.107 to 0.169 | 12 | No edge |
+| 1M | Ridge | US | -0.020 | -0.112 to 0.075 | 12 | No edge |
+| 3M | XGBoost | IN | 0.053 | -0.020 to 0.203 | 4 | Validated |
+| 3M | XGBoost | US | 0.016 | -0.136 to 0.119 | 4 | Weak evidence |
+| 6M | Ridge | IN | 0.143 | -0.361 to 0.518 | 2 | Promising |
+| 6M | Ridge | US | -0.023 | -0.055 to -0.003 | 2 | No edge |
+| 12M | XGBoost | IN | 0.265 | n/a | 1 | Promising |
+| 12M | XGBoost | US | 0.087 | n/a | 1 | Promising |
+
+IC is the Spearman rank correlation between model score and realised excess return. Mean IC averages all dates; the interval is centred on non-overlapping dates only, so the two can differ. "Validated" means the project's own acceptance gates passed. It does not mean statistical significance: that interval includes zero.
+
+**How ML reaches a recommendation.** The recommendation agent first forms a research view. ML evidence is added only if its status is Validated or Promising, the prediction is at most 7 days old, and its horizon matches the recommendation's. Code, not the LLM, labels the two views as aligned, mixed or conflicting. Without eligible evidence, the research view stands alone.
+
+**Reproduce the pipeline:**
+
+```bash
+python -m ML.src.data_collection
+python -m ML.src.data_validation
+python -m ML.src.build_dataset
+python -m ML.src.train
+python -m ML.src.predict
+```
+
+Price data comes from Yahoo Finance and is not stored in this repository. Because prices can be revised and new dates are added, a fresh download may not reproduce the table exactly. Full results are in `ML/reports/v1/evaluation.json`.
+
+---
+
 # 📡 API Architecture
 
 The LangGraph workflow is exposed through a **FastAPI REST API**.
+
+Analysis endpoints require a signed-in user (`POST /auth/signup` or `POST /auth/login`). Interactive docs are at `/docs`.
 
 Example request:
 
@@ -410,7 +454,7 @@ Example body:
 
 ```json
 {
-    "thread_id": "demo-user",
+    "thread_id": "<your-user-id>:demo",
     "query": "Analyze NVIDIA"
 }
 ```
@@ -444,84 +488,41 @@ Conceptual response:
 
 # 💻 Frontend
 
-The frontend dynamically renders different dashboards depending on the workflow returned by the backend.
-
-```text
-API Response
-      │
-      ▼
- ResultRouter
-      │
-      ├── InvestmentDashboard
-      │
-      ├── ComparisonDashboard
-      │
-      ├── NewsDashboard
-      │
-      └── FinanceDashboard
-```
-
-This avoids displaying raw AI-generated JSON and instead provides structured, workflow-specific interfaces.
+The Next.js app covers sign-up and login, research chat with live agent progress, company comparison, portfolio, watchlist, stock screener, saved reports, history and settings. Investment results include tabs for financials, news, risk, technical analysis, ML insights and sources.
 
 ---
 
-# 🧵 Conversation Architecture
+# 🧵 Conversations and Storage
 
-Queries can use a `thread_id` so analyses can belong to the same conversation.
-
-LangGraph state/checkpointing can provide workflow-level conversational continuity.
-
-A production version can extend this with persistent storage such as:
-
-```text
-Redis
-  +
-Database
-  ↓
-Persistent Conversation Memory
-```
+Each query carries a `thread_id`, which must belong to the signed-in user. LangGraph checkpoints are kept in memory, so they end when the API restarts. Users, conversations, analysis jobs, reports, watchlists and portfolio holdings are stored in SQLite.
 
 ---
 
-# 📂 Suggested Project Structure
+# 📂 Project Structure
 
 ```text
-ai-investment-analyst/
-│
-├── backend/
-│   ├── agents/
-│   │   ├── intent_agent.py
-│   │   ├── resolver_agent.py
-│   │   ├── news_agent.py
-│   │   ├── finance_agent.py
-│   │   ├── comparison_agent.py
-│   │   └── report_agent.py
-│   │
-│   ├── graph/
-│   │   ├── state.py
-│   │   ├── workflow.py
-│   │   └── router.py
-│   │
-│   ├── models/
-│   ├── prompts/
-│   ├── services/
-│   ├── tools/
-│   ├── utils/
-│   └── main.py
-│
-├── frontend/
-│   ├── app/
-│   ├── components/
-│   ├── dashboards/
-│   ├── lib/
-│   └── types/
-│
-├── .env.example
-├── requirements.txt
-└── README.md
+AI-Investment-Analyst/
+├── agents/       LangGraph agents
+├── graphs/       Master graph and per-workflow subgraphs
+├── routes/       Workflow routing
+├── prompts/      Prompt templates
+├── models/       Pydantic schemas
+├── llms/         LLM client
+├── tools/        Market data, news search, resolver, technical analysis, screener
+├── services/     Graph runner, jobs, auth, library, ML signals, hybrid recommendation
+├── utils/        Cache, retry, rate limiting, logging
+├── config/       Settings
+├── api/          FastAPI application and routers
+├── ML/
+│   ├── configs/    Data, model and universe configuration
+│   ├── src/        Data collection, features, training, evaluation, prediction
+│   ├── artifacts/  Trained models and latest predictions
+│   ├── reports/    Evaluation results
+│   └── tests/      Leakage, label, split and feature tests
+├── tests/        Backend tests
+├── frontend/     Next.js application
+└── app.py        Command-line interface
 ```
-
-> Update this structure to match the actual repository before publishing.
 
 ---
 
@@ -530,14 +531,14 @@ ai-investment-analyst/
 ## 1. Clone the Repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
-cd <YOUR_REPOSITORY_NAME>
+git clone https://github.com/Vijayendra2707/AI-Investment-Analyst.git
+cd AI-Investment-Analyst
 ```
 
 ## 2. Create a Virtual Environment
 
 ```bash
-python -m venv venv
+python -m venv venv   # Python 3.12
 ```
 
 Activate it:
@@ -562,7 +563,7 @@ pip install -r requirements.txt
 
 ## 4. Configure Environment Variables
 
-Create a `.env` file and add the required API credentials.
+Copy `.env.example` to `.env` and add the required API credentials. The other settings are optional.
 
 ```env
 GROQ_API_KEY=your_groq_api_key
@@ -572,17 +573,13 @@ FMP_API_KEY=your_fmp_api_key
 
 **Never commit API keys to GitHub.**
 
-Add `.env` to `.gitignore`.
-
 ## 5. Start the FastAPI Backend
 
 Example:
 
 ```bash
-uvicorn main:app --reload
+uvicorn api.main:app --reload
 ```
-
-Update the command if the FastAPI application is located inside another module.
 
 ## 6. Install Frontend Dependencies
 
@@ -605,58 +602,45 @@ Open the local URL provided by Next.js in your browser.
 
 | Variable         | Purpose                               |
 | ---------------- | ------------------------------------- |
-| `GROQ_API_KEY`   | Llama/LLM access through Groq         |
+| `GROQ_API_KEY`   | LLM access through Groq               |
 | `TAVILY_API_KEY` | Current news/web retrieval            |
 | `FMP_API_KEY`    | Company resolution and financial data |
+| `AUTH_SECRET_KEY` | Signs login tokens; if unset, sessions end on restart |
 
 ---
 
-# 🚧 Current Development Status
+# 🧪 Tests
 
-### Implemented / Substantially Implemented
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
 
-* LangGraph multi-agent architecture
-* Intent detection
-* Company resolution
-* Planner/workflow routing
-* News Agent
-* Finance Agent
-* Investment workflow
-* Comparison workflow
-* Pydantic structured outputs
-* Retry and error-handling utilities
-* FastAPI integration
-* Frontend/backend connection
-* Investment dashboard
-* Major components of Comparison dashboard
+cd frontend
+npm run lint
+npm run typecheck
+npm test
+```
 
-### In Progress / Planned
-
-* Complete Comparison dashboard
-* News dashboard
-* Finance dashboard
-* News + Finance dashboard
-* UI/UX improvements
+The backend tests use dummy API keys and block network access. They check code behaviour; they do not measure the quality of the LLM-generated analysis.
 
 ---
 
 # 🔮 Future Improvements
 
-* Redis-backed conversation memory
-* Persistent database storage
-* Parallel execution of independent company analyses
-* Streaming agent progress
-* More deterministic financial scoring
-* Improved comparison reliability
-* Agent evaluation and benchmarking
-* Dockerization
-* Authentication
-* Deployment
+* Evaluation and benchmarking of agent output
+* Point-in-time stock universe to reduce survivorship bias
+* A fresh holdout period for the ML models
+* Persistent LangGraph checkpoints
+* Dockerization and deployment
 * Monitoring and observability
 
 ---
 
 # ⚠️ Current Limitations
+
+* The ML universe is made of current large caps, so historical results carry survivorship bias.
+* The 2025 holdout was viewed once before for an earlier model, and long horizons have very few independent periods.
+* The quality of agent-generated analysis has not been benchmarked.
 
 Multi-company analysis can occasionally produce inconsistent fields because LLM outputs are nondeterministic.
 

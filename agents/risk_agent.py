@@ -12,6 +12,16 @@ structured_llm = llm.with_structured_output(
 risk_chain = risk_prompt | structured_llm
 
 
+def _technical_text(technical) -> str:
+    """Compact technical view for prompts; never the full chart series."""
+    if not technical:
+        return "Not available for this workflow."
+    if not technical.get("available"):
+        return technical.get("summary", "Not available.")
+    signals = "; ".join(s["observation"] for s in technical.get("signals", []))
+    return f"{technical['summary']} Observations: {signals}"
+
+
 def risk_agent(state):
 
     risk_results = {}
@@ -72,6 +82,8 @@ def risk_agent(state):
                     "news": context.get("news"),
 
                     "finance": context.get("finance"),
+
+                    "technical": _technical_text(context.get("technical")),
 
                 }
 
